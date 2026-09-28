@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   BarChart3,
   BookOpen,
   FilePlus2,
@@ -28,7 +29,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
   {
     section: 'Workspace',
     items: [
-      { to: '/', label: 'Queue', icon: Inbox, end: true, badge: 'review' },
+      { to: '/queue', label: 'Queue', icon: Inbox, end: true, badge: 'review' },
       { to: '/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
       { to: '/people', label: 'People & teams', icon: UsersRound },
     ],
@@ -124,8 +125,11 @@ export default function Layout() {
               </div>
             )
           })}
+          <NavLink to="/deals" className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-ink-2/70 hover:text-white">
+            <ArrowLeftRight size={15} />Switch to reinsurance deals
+          </NavLink>
           <button type="button" onClick={() => copilot.setOpen(true)}
-            className="mt-auto flex items-center gap-3 rounded-xl bg-gradient-to-r from-ai/25 to-accent/25 px-3 py-3 text-left ring-1 ring-white/10 transition hover:from-ai/35 hover:to-accent/35">
+            className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-ai/25 to-accent/25 px-3 py-3 text-left ring-1 ring-white/10 transition hover:from-ai/35 hover:to-accent/35">
             <Sparkles size={17} className="text-white" />
             <span className="flex-1">
               <span className="block text-sm font-medium text-white">Ask Copilot</span>

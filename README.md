@@ -188,7 +188,15 @@ In a **second terminal**, once the logs show `Application startup complete`:
 ```bash
 make import-challenge         # load the 20 challenge tickets (once)
 make seed-demo                # optional: a clearly labelled, simulated 4-week history for demos
+make seed-deals               # optional: synthetic reinsurance deals for the deal module
 ```
+
+**Reinsurance deal triage** is a second module and now opens by default at http://localhost:5173
+(`/deals`): submission setup, a fixed-rules gate, CUO triage in weekly 1:1s, AI pre-fill, renewal
+matching, briefings, a Deal Copilot and a dashboard, followed by **pricing** (the pricing lead
+assigns each contract to a first and a reviewing actuary, with suggestions). The IT service desk
+moved to http://localhost:5173/queue. Guides: [deal triage](docs/wiki/17-Reinsurance-Deal-Triage.md),
+[pricing](docs/wiki/18-Pricing.md); requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md).
 
 Open **http://localhost:5173**. Click **▶ Triage** on any ticket to watch the AI work through it
 live, press **⌘K / Ctrl+K** for the Copilot, and use the persona button (top right) to see the app
@@ -254,6 +262,7 @@ Also: [backend/README.md](backend/README.md), [frontend/README.md](frontend/READ
 | `make down` | Stop everything (data is kept) |
 | `make import-challenge` | Load the 20 challenge tickets (once per database) |
 | `make seed-demo` / `make clear-demo` | Add / remove the simulated 4-week demo history |
+| `make seed-deals` / `make clear-deals` | Add / remove the synthetic reinsurance demo deals |
 | `make test` | Backend tests + frontend lint and build |
 | `make contract` | Regenerate API types after changing the backend API |
 | `make logs` | Follow the backend logs |

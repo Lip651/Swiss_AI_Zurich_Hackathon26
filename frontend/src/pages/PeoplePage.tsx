@@ -54,7 +54,7 @@ function DepartmentDrawer({ dept, onClose }: { dept: Department; onClose: () => 
         </div>
         <footer className="flex gap-2 border-t border-line px-5 py-3">
           <Button icon={<Hash size={15} />} onClick={() => navigate(`/messages?channel=${encodeURIComponent(dept.channel)}`)}>Open team channel</Button>
-          <Button variant="secondary" icon={<TicketIcon size={15} />} onClick={() => navigate('/')}>View queue</Button>
+          <Button variant="secondary" icon={<TicketIcon size={15} />} onClick={() => navigate('/queue')}>View queue</Button>
         </footer>
       </aside>
     </div>

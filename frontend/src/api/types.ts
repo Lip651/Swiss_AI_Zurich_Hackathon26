@@ -57,3 +57,76 @@ export type Role = User['role']
 export type TicketView = NonNullable<TicketListParams['view']>
 
 export type TicketListParams = NonNullable<paths['/api/tickets']['get']['parameters']['query']>
+
+// ---- reinsurance deals (see docs/deals/SPEC.md)
+export type Deal = Schemas['DealOut']
+export type DealDetail = Schemas['DealDetail']
+export type DealPage = Schemas['DealPage']
+export type DealCreate = Schemas['DealCreate']
+export type DealUpdate = Schemas['DealUpdate']
+/** The submission setup, without who is saving it. */
+export type DealFields = Omit<DealUpdate, 'by'>
+export type ContractIn = Schemas['ContractIn']
+export type Contract = Schemas['ContractOut']
+export type DealPerson = Schemas['DealPersonOut']
+export type Cedent = Schemas['CedentOut']
+export type DealReference = Schemas['DealReference']
+export type DealRules = Schemas['DealRules']
+export type DealRulesOut = Schemas['DealRulesOut']
+export type GateResult = Schemas['GateResult']
+export type GateHit = Schemas['GateHit']
+export type PriorityFactor = Schemas['PriorityFactor']
+export type DealFile = Schemas['DealFileOut']
+export type DealDecision = Schemas['DealDecision']
+export type DealActivity = Schemas['DealActivity']
+export type MeetingsOverview = Schemas['MeetingsOverview']
+export type UnderwriterMeeting = Schemas['UnderwriterMeeting']
+export type ExtractedDeal = Schemas['ExtractedDeal']
+export type ExtractedContract = Schemas['ExtractedContract']
+export type DealExtraction = Schemas['DealExtraction']
+export type RenewalCandidate = Schemas['RenewalCandidate']
+export type PreviousTriage = Schemas['PreviousTriage']
+export type SimilarDeal = Schemas['SimilarDeal']
+export type TriageBriefing = Schemas['TriageBriefing']
+export type BriefingOut = Schemas['BriefingOut']
+export type KnowledgeSource = Schemas['KnowledgeSource']
+export type DealCopilotEvent = Schemas['DealCopilotEvent']
+
+export type DealRole = DealPerson['role']
+export type DealStatus = Deal['status']
+export type CuoDecision = NonNullable<Deal['cuo_decision']>
+export type CountryCode = Deal['countries'][number]
+export type LineOfBusiness = NonNullable<Deal['line_of_business']>
+export type Structure = ContractIn['structure']
+export type Currency = NonNullable<ContractIn['currency']>
+export type FileKind = DealFile['kind']
+export type DealListParams = NonNullable<paths['/api/deals']['get']['parameters']['query']>
+export type DealView = NonNullable<DealListParams['view']>
+export type DealInsights = Schemas['DealInsights']
+
+// ---- pricing (see docs/pricing/SPEC.md)
+export type Pricing = Schemas['PricingOut']
+export type PricingDetail = Schemas['PricingDetail']
+export type PricingPage = Schemas['PricingPage']
+export type PastPricing = Schemas['PastPricing']
+export type PricingType = NonNullable<Pricing['pricing_type']>
+export type PricingStatus = Pricing['status']
+export type FirstStatus = Pricing['first_status']
+export type ReviewStatus = NonNullable<Pricing['review_status']>
+export type PricingStep = Schemas['PricingStepRequest']['step']
+export type PricingListParams = NonNullable<paths['/api/pricing']['get']['parameters']['query']>
+export type PricingView = NonNullable<PricingListParams['view']>
+export type AppNotification = Schemas['NotificationOut']
+export type NotificationPage = Schemas['NotificationPage']
+export type AssignmentSuggestion = Schemas['AssignmentSuggestion']
+export type ActuaryCandidate = Schemas['ActuaryCandidate']
+export type ActuaryLoad = Schemas['ActuaryLoad']
+export type PreviousCandidate = Schemas['PreviousCandidate']
+export type PreviousMatch = NonNullable<Pricing['previous_match']>
+export type PricingInsights = Schemas['PricingInsights']
+export type ScopeItem = Schemas['ScopeItem']
+export type SplitPart = Schemas['SplitPart']
+export type ReferralResult = Schemas['ReferralResult']
+export type DealReferralAction = Schemas['DealReferralAction']
+export type Boost = NonNullable<Pricing['boost']>
+export type ShareEntry = Schemas['ShareEntry']

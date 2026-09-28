@@ -1,0 +1,22 @@
+# Cedent master list (synthetic, fictional companies). tier: key | standard | other.
+# A cedent that is not on this list counts as new at the gate.
+- {name: Alpenland Versicherung, country: CH, tier: key}
+- {name: Helvetische Mobiliar Genossenschaft, country: CH, tier: standard}
+- {name: Lago Assicurazioni, country: IT, tier: standard}
+- {name: Donau Allgemeine, country: AT, tier: standard}
+- {name: Rheinische Mutual, country: DE, tier: key}
+- {name: Hanse Sachversicherung, country: DE, tier: standard}
+- {name: Weichsel Ubezpieczenia, country: PL, tier: other, watch_list: true}
+- {name: Polder Verzekeringen, country: NL, tier: standard}
+- {name: Lumière Assurances, country: FR, tier: key}
+- {name: Garonne Mutuelle, country: FR, tier: standard}
+- {name: Iberia Seguros Unidos, country: ES, tier: other}
+- {name: Thames & Mercia Insurance, country: GB, tier: key}
+- {name: Pennine General, country: GB, tier: standard}
+- {name: Shamrock Mutual, country: IE, tier: other}
+- {name: Sakura Fire & Marine, country: JP, tier: key}
+- {name: Southern Cross General, country: AU, tier: standard}
+- {name: Great Lakes Casualty, country: US, tier: key}
+- {name: Lone Star Mutual, country: US, tier: standard}
+- {name: Pacific Rim Assurance, country: US, tier: other, watch_list: true}
+- {name: Andes Compañía de Seguros, country: CL, tier: other}

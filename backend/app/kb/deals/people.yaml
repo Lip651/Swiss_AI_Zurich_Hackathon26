@@ -1,0 +1,94 @@
+# Deal roster (synthetic). role: assistant | underwriter | cuo | admin | actuary.
+# countries: the country office(s) an underwriter covers. They see every deal touching one of these.
+# meeting_weekday / meeting_time: the underwriter's weekly 1:1 with the CUO (Europe/Zurich). Only the
+# starting value: once the CUO or admin changes it in the app, the app's value is kept.
+- email: deals.admin@alpinere.example
+  name: Deal Admin
+  role: admin
+- email: sofia.brandt@alpinere.example
+  name: Sofia Brandt
+  role: cuo
+- email: lena.vogel@alpinere.example
+  name: Lena Vogel
+  role: assistant
+- email: marco.bianchi@alpinere.example
+  name: Marco Bianchi
+  role: assistant
+- email: priya.nair@alpinere.example
+  name: Priya Nair
+  role: assistant
+- email: jonas.keller@alpinere.example
+  name: Jonas Keller
+  role: underwriter
+  countries: [CH, AT, IT]
+  meeting_weekday: 0
+  meeting_time: "09:00"
+- email: nadia.frei@alpinere.example
+  name: Nadia Frei
+  role: underwriter
+  countries: [CH, LU]
+  meeting_weekday: 0
+  meeting_time: "14:00"
+- email: tobias.wagner@alpinere.example
+  name: Tobias Wagner
+  role: underwriter
+  countries: [DE, AT, PL]
+  meeting_weekday: 1
+  meeting_time: "09:00"
+- email: anna.schulz@alpinere.example
+  name: Anna Schulz
+  role: underwriter
+  countries: [DE, NL, BE]
+  meeting_weekday: 1
+  meeting_time: "14:00"
+- email: camille.laurent@alpinere.example
+  name: Camille Laurent
+  role: underwriter
+  countries: [FR, BE, ES, PT]
+  meeting_weekday: 2
+  meeting_time: "10:00"
+- email: oliver.hughes@alpinere.example
+  name: Oliver Hughes
+  role: underwriter
+  countries: [GB, IE]
+  meeting_weekday: 3
+  meeting_time: "09:00"
+- email: grace.whitfield@alpinere.example
+  name: Grace Whitfield
+  role: underwriter
+  countries: [GB, JP, AU, NZ]
+  meeting_weekday: 3
+  meeting_time: "14:00"
+- email: daniel.reyes@alpinere.example
+  name: Daniel Reyes
+  role: underwriter
+  countries: [US, CA, MX, CL]
+  meeting_weekday: 4
+  meeting_time: "15:00"
+# Pricing actuaries. pricing_lead: who starts as pricing lead (any actuary can step in later in the app).
+# capacity: open pricings an actuary can carry. Their experience comes from the pricing history.
+- email: mathilde.roux@alpinere.example
+  name: Mathilde Roux
+  role: actuary
+  pricing_lead: true
+  capacity: 5
+- email: stefan.huber@alpinere.example
+  name: Stefan Huber
+  role: actuary
+  capacity: 7
+- email: emma.clarke@alpinere.example
+  name: Emma Clarke
+  role: actuary
+  capacity: 7
+- email: luca.ferrari@alpinere.example
+  name: Luca Ferrari
+  role: actuary
+  capacity: 6
+- email: hannah.becker@alpinere.example
+  name: Hannah Becker
+  role: actuary
+  capacity: 6
+- email: ryan.mitchell@alpinere.example
+  name: Ryan Mitchell
+  role: actuary
+  capacity: 6

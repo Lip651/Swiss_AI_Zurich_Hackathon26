@@ -56,6 +56,9 @@ class Settings(BaseSettings):
 
     kb_dir: Path = Path(__file__).parent / "kb"
 
+    # Deal module: the time zone of the CUO's weekly 1:1s with the underwriters
+    deals_timezone: str = "Europe/Zurich"
+
     @property
     def sqlalchemy_url(self) -> str:
         url = self.database_url

@@ -1,4 +1,4 @@
-.PHONY: help up up-local down logs contract test migration migrate import-challenge build-playbook seed-demo clear-demo
+.PHONY: help up up-local down logs contract test migration migrate import-challenge build-playbook seed-demo clear-demo seed-deals clear-deals
 
 help: ## List commands
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -41,3 +41,9 @@ seed-demo: ## (Re)create 4 weeks of SIMULATED desk history for demos (tickets, r
 
 clear-demo: ## Remove the simulated demo history (real tickets are untouched)
 	docker compose exec backend python -m app.scripts.seed_demo --clear
+
+seed-deals: ## (Re)create the SYNTHETIC reinsurance demo deals
+	docker compose exec backend python -m app.scripts.seed_deals
+
+clear-deals: ## Remove the synthetic demo deals (deals people created are untouched)
+	docker compose exec backend python -m app.scripts.seed_deals --clear

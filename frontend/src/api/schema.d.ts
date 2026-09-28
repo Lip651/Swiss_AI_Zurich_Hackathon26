@@ -656,6 +656,967 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deals/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract Submission
+         * @description Read a broker email / slip into submission-setup fields. Nothing is saved: the form is pre-filled
+         *     and a person checks every value before saving.
+         */
+        post: operations["extract_submission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/renewal-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Renewal Candidates
+         * @description Earlier deals that look like the same programme, driven by cedent + deal name (plus embeddings).
+         */
+        get: operations["find_renewal_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/renewal-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Renewal Template
+         * @description The earlier deal's setup as the default for its renewal: everything except dates, which roll forward a year.
+         */
+        get: operations["renewal_template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Similar Deals
+         * @description Past deals with an outcome, closest first, with what the CUO decided.
+         */
+        get: operations["similar_deals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Briefing
+         * @description Draft (or redraft) the triage briefing for the CUO. Stored on the deal; the CUO still decides.
+         */
+        post: operations["draft_briefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/copilot/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream Deal Copilot
+         * @description Deal Copilot: answers from the underwriting guidelines and the deals the asker may see.
+         */
+        post: operations["stream_deal_copilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deal Reference */
+        get: operations["deal_reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deal People */
+        get: operations["list_deal_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/cedents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cedents */
+        get: operations["list_cedents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal Rules */
+        get: operations["get_deal_rules"];
+        /**
+         * Update Deal Rules
+         * @description Admin only. Bumps the rule version; gate results already recorded keep the version they used.
+         */
+        put: operations["update_deal_rules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deals */
+        get: operations["list_deals"];
+        put?: never;
+        /** Create Deal */
+        post: operations["create_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Triage Meetings
+         * @description The CUO's triage meetings: every underwriter's next weekly 1:1 with its agenda, the ad-hoc slots,
+         *     and the deals whose deadline comes before their meeting. Underwriters see only their own.
+         */
+        get: operations["list_triage_meetings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deal Insights
+         * @description Dashboard KPIs over the deals the viewer may see (an underwriter: their country offices).
+         */
+        get: operations["deal_insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/people/{email}/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Meeting Slot
+         * @description Change an underwriter's weekly 1:1 with the CUO (CUO or admin).
+         */
+        put: operations["set_meeting_slot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal Detail */
+        get: operations["get_deal_detail"];
+        /**
+         * Update Deal
+         * @description Save the submission setup (contracts are replaced as a whole).
+         */
+        put: operations["update_deal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Deal */
+        post: operations["assign_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Deal
+         * @description The underwriter sends the setup through the gate: Triage required or not required.
+         */
+        post: operations["submit_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Triage
+         * @description No triage needed: the underwriter marks the triage completed, the deal is ready for pricing.
+         */
+        post: operations["complete_triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Deal */
+        post: operations["decline_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Triage
+         * @description The CUO's outcome of the triage discussion.
+         */
+        post: operations["decide_triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/adhoc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book Adhoc Slot
+         * @description The CUO books (or cancels) an ad-hoc triage slot, e.g. when the deadline comes before the next weekly 1:1.
+         */
+        post: operations["book_adhoc_slot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Referral Decision
+         * @description The referral: complete (-> offer), repricing (chosen pricings back to pricing, same actuaries, new due
+         *     date), decline, or - for the underwriter deciding alone - refer to the CUO.
+         */
+        post: operations["referral_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Quotation
+         * @description Optional, before the FOTs: the quotation (date, quoted share per contract, note). No prices.
+         */
+        post: operations["place_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/fots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Fots
+         * @description The firm order terms arrived: share offered per contract and the offer deadline (respond-by).
+         */
+        post: operations["record_fots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/fot-repricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repricing Per Fots
+         * @description Repricing according to the FOTs: chosen pricings back to the pricing loop (same actuaries; the lead
+         *     re-prioritises them). Afterwards referral again, or straight back to the offer (the underwriter chooses).
+         */
+        post: operations["repricing_per_fots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Deal
+         * @description We write the deal: our written line per contract. Then we wait for the cedent's answer.
+         */
+        post: operations["write_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cedent Response
+         * @description The cedent's answer: the signed share per contract (0% everywhere = not taken up).
+         */
+        post: operations["cedent_response"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/sap-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sap Export
+         * @description The conditions for SAP, one row per contract (CSV, semicolon-separated).
+         */
+        get: operations["sap_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/sap-registered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sap Registered
+         * @description Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP.
+         */
+        post: operations["sap_registered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Deal File */
+        post: operations["upload_deal_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Deal File */
+        get: operations["download_deal_file"];
+        put?: never;
+        post?: never;
+        /** Delete Deal File */
+        delete: operations["delete_deal_file"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pricing Lead */
+        get: operations["get_pricing_lead"];
+        put?: never;
+        /**
+         * Take Pricing Lead
+         * @description Any pricing actuary can step in as the pricing lead (e.g. while the lead is away): it moves to them.
+         */
+        post: operations["take_pricing_lead"];
+        /** Revoke Pricing Lead */
+        delete: operations["revoke_pricing_lead"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pricings */
+        get: operations["list_pricings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pricing Team
+         * @description Every actuary's open work against capacity (for the lead's assignment decisions).
+         */
+        get: operations["pricing_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pricing Insights
+         * @description Pricing dashboard. Underwriters see the numbers for their country offices.
+         */
+        get: operations["pricing_insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pricing Detail */
+        get: operations["get_pricing_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Pricing
+         * @description The pricing lead picks the type, the first actuary and (except roll-forwards) a different reviewer.
+         *     Changing a person resets their progress; the new people are notified.
+         */
+        post: operations["assign_pricing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assignment Suggestions
+         * @description Ranked first actuaries and reviewers (experience with the line and the cedent's country, continuity,
+         *     availability) and the suggested type. Suggestions only: the lead decides.
+         */
+        get: operations["assignment_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/previous-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Previous Candidates
+         * @description Earlier pricings that could be this contract: same cedent, layer, structure and line, an earlier
+         *     year, ranked by embedding similarity (unified wording). For the lead to confirm or change the link.
+         */
+        get: operations["previous_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Previous Pricing
+         * @description The lead confirms which earlier pricing is this contract (or none). Feeds continuity and complexity.
+         */
+        post: operations["set_previous_pricing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Pricings
+         * @description The first actuary prices several contracts of the same deal together (e.g. a multi-line contract or a
+         *     bundle): the other pricings' contracts join this one, and the others disappear. Before the hand-over.
+         */
+        post: operations["merge_pricings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split Pricing
+         * @description The first actuary prices the contract(s) in parts with free names (e.g. "Motor TPL", "Motor own damage").
+         *     Every part keeps the type and the people. Before the hand-over.
+         */
+        post: operations["split_pricing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Pricing Type
+         * @description The first actuary changes the type (e.g. per part after a split). Switching to a reviewed type needs a
+         *     reviewer, which only the lead assigns; switching to roll-forward drops the reviewer.
+         */
+        post: operations["change_pricing_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/reprioritise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprioritise Repricing
+         * @description The lead places a repricing among the other pricings (boost) and releases it to the same two actuaries.
+         */
+        post: operations["reprioritise_repricing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/due-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Pricing Due Date
+         * @description The pricing lead (or the admin, or the deal's underwriter) changes one pricing's due date.
+         */
+        post: operations["set_pricing_due_date"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/pricing-due-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Deal Pricing Due Date
+         * @description The underwriter sets when they need the pricing: the deal's date and every open pricing of the deal.
+         */
+        post: operations["set_deal_pricing_due_date"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/{pricing_id}/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pricing Step
+         * @description One step of the loop. Hand-over notifies the reviewer; completion notifies the deal's underwriter,
+         *     and again when every contract of the deal is priced.
+         */
+        post: operations["pricing_step"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notifications */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Notifications Read */
+        post: operations["mark_notifications_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -676,6 +1637,77 @@ export interface components {
             action: string;
             /** Note */
             note?: string | null;
+        };
+        /** ActuaryCandidate */
+        ActuaryCandidate: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /**
+             * Score
+             * @description 0-1, weighted rules (see app/pricing/assignment.py)
+             */
+            score: number;
+            /** Line Experience */
+            line_experience: number;
+            /** Country Experience */
+            country_experience: number;
+            /**
+             * Continuity
+             * @description 1: same role on this contract last time · 0.5: worked on it before · 0: new to it
+             */
+            continuity: number;
+            /** Open First */
+            open_first: number;
+            /** Open Review */
+            open_review: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Load
+             * @description (open pricings + 0.5 x open reviews) / capacity
+             */
+            load: number;
+            /** At Capacity */
+            at_capacity: boolean;
+            /** Reasons */
+            reasons: string[];
+        };
+        /** ActuaryLoad */
+        ActuaryLoad: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Is Pricing Lead */
+            is_pricing_lead: boolean;
+            /** Capacity */
+            capacity: number;
+            /** Open First */
+            open_first: number;
+            /** Open Review */
+            open_review: number;
+            /** Load */
+            load: number;
+            /**
+             * Completed 30D
+             * @description Pricings completed (as first actuary) in the last 30 days
+             */
+            completed_30d: number;
+        };
+        /** AdhocSlot */
+        AdhocSlot: {
+            /**
+             * By
+             * @description CUO or admin email
+             */
+            by: string;
+            /**
+             * At
+             * @description The ad-hoc triage slot; None cancels it (back to the weekly 1:1)
+             */
+            at: string | null;
         };
         /** AssignRequest */
         AssignRequest: {
@@ -721,6 +1753,26 @@ export interface components {
             reason: string;
             /** Candidates */
             candidates: components["schemas"]["AssigneeCandidate"][];
+        };
+        /** AssignmentSuggestion */
+        AssignmentSuggestion: {
+            /**
+             * Pricing Type
+             * @enum {string}
+             */
+            pricing_type: "roll_forward" | "standard" | "in_depth" | "summer_study";
+            /** Type Reason */
+            type_reason: string;
+            /**
+             * First
+             * @description Best first actuaries first
+             */
+            first: components["schemas"]["ActuaryCandidate"][];
+            /**
+             * Reviewer
+             * @description Best reviewers first (never the first actuary); not needed for a roll-forward
+             */
+            reviewer: components["schemas"]["ActuaryCandidate"][];
         };
         /** AssistantAnswer */
         AssistantAnswer: {
@@ -788,6 +1840,37 @@ export interface components {
              */
             source: "challenge" | "training" | "manual" | "email" | "demo";
         };
+        /** Body_upload_deal_file */
+        Body_upload_deal_file: {
+            /** By */
+            by: string;
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "slip" | "triangles" | "historical_losses" | "exposures" | "other";
+            /** File */
+            file: string;
+        };
+        /** BriefingOut */
+        BriefingOut: {
+            briefing: components["schemas"]["TriageBriefing"];
+            /** Sources */
+            sources: components["schemas"]["KnowledgeSource"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by: string;
+            /**
+             * Model
+             * @description The model, or 'heuristic' for the rule-based fallback
+             */
+            model: string;
+        };
         /** Calibration */
         Calibration: {
             /** Buckets */
@@ -808,6 +1891,23 @@ export interface components {
              * @description Share approved without changing service or priority
              */
             agreement: number | null;
+        };
+        /** CedentOut */
+        CedentOut: {
+            /** Name */
+            name: string;
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE";
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "key" | "standard" | "other";
+            /** Watch List */
+            watch_list: boolean;
         };
         /**
          * ChallengeStats
@@ -936,6 +2036,155 @@ export interface components {
              */
             staff_checks: components["schemas"]["StaffCheck"][];
         };
+        /** ContractIn */
+        ContractIn: {
+            /**
+             * Layer
+             * @default 1
+             */
+            layer: number;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /**
+             * Limit Amount
+             * @description Limit (100%), in the contract currency
+             */
+            limit_amount: number;
+            /**
+             * Retention Amount
+             * @description Retention / attachment point (100%)
+             * @default 0
+             */
+            retention_amount: number;
+            /**
+             * Premium Amount
+             * @description Estimated premium income (EPI, 100%)
+             */
+            premium_amount: number;
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "USD" | "CHF" | "GBP" | "JPY";
+            /**
+             * Share Pct
+             * @description Our share in %
+             */
+            share_pct: number;
+            /** Commission Pct */
+            commission_pct?: number | null;
+            /** Profit Commission Pct */
+            profit_commission_pct?: number | null;
+            /**
+             * Unlimited Reinstatements
+             * @default false
+             */
+            unlimited_reinstatements: boolean;
+            /**
+             * Deviations
+             * @description Deviations from the underwriting guidelines (free text)
+             */
+            deviations?: string | null;
+            /**
+             * Lines
+             * @description Lines this contract covers (a multi-line contract lists several); empty = the deal's line
+             * @default []
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+        };
+        /** ContractOut */
+        ContractOut: {
+            /**
+             * Layer
+             * @default 1
+             */
+            layer: number;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /**
+             * Limit Amount
+             * @description Limit (100%), in the contract currency
+             */
+            limit_amount: number;
+            /**
+             * Retention Amount
+             * @description Retention / attachment point (100%)
+             * @default 0
+             */
+            retention_amount: number;
+            /**
+             * Premium Amount
+             * @description Estimated premium income (EPI, 100%)
+             */
+            premium_amount: number;
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "USD" | "CHF" | "GBP" | "JPY";
+            /**
+             * Share Pct
+             * @description Our share in %
+             */
+            share_pct: number;
+            /** Commission Pct */
+            commission_pct?: number | null;
+            /** Profit Commission Pct */
+            profit_commission_pct?: number | null;
+            /**
+             * Unlimited Reinstatements
+             * @default false
+             */
+            unlimited_reinstatements: boolean;
+            /**
+             * Deviations
+             * @description Deviations from the underwriting guidelines (free text)
+             */
+            deviations?: string | null;
+            /**
+             * Lines
+             * @description Lines this contract covers (a multi-line contract lists several); empty = the deal's line
+             * @default []
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Premium Share Eur */
+            premium_share_eur: number;
+            /**
+             * Quoted Share
+             * @description Offer: our quoted share (%)
+             */
+            quoted_share: number | null;
+            /**
+             * Fot Share
+             * @description Offer: the share offered to us in the FOTs (%)
+             */
+            fot_share: number | null;
+            /**
+             * Written Share
+             * @description Our written line (%)
+             */
+            written_share: number | null;
+            /**
+             * Signed Share
+             * @description The signed line (%); 0 = not taken up
+             */
+            signed_share: number | null;
+        };
         /**
          * CopilotEvent
          * @description Server-sent event of POST /api/assistant/stream: sources first, then tokens, then done.
@@ -973,6 +2222,43 @@ export interface components {
             /** Model */
             model?: string | null;
         };
+        /** CountRow */
+        CountRow: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
+        /** CountryOut */
+        CountryOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE";
+            /** Name */
+            name: string;
+        };
+        /** CriterionRow */
+        CriterionRow: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "limit_size" | "premium_size" | "new_cedent" | "watch_list_cedent" | "new_broker" | "triage_line" | "sanctioned_territory" | "cat_territory" | "multi_year" | "unlimited_reinstatements" | "retro" | "guideline_deviation";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "size" | "client" | "line_territory" | "terms";
+            /** Label */
+            label: string;
+            /**
+             * Count
+             * @description Deals the criterion fired on
+             */
+            count: number;
+        };
         /** DailyPoint */
         DailyPoint: {
             /** Day */
@@ -1002,6 +2288,1035 @@ export interface components {
             avg_review_seconds: number | null;
             /** Acceptance Rate */
             acceptance_rate: number | null;
+        };
+        /** DealActivity */
+        DealActivity: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Action */
+            action: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** DealActor */
+        DealActor: {
+            /** By */
+            by: string;
+        };
+        /** DealAiRequest */
+        DealAiRequest: {
+            /** By */
+            by: string;
+            /** Model */
+            model?: string | null;
+        };
+        /** DealAssign */
+        DealAssign: {
+            /** By */
+            by: string;
+            /** Underwriter */
+            underwriter: string;
+        };
+        /** DealComplete */
+        DealComplete: {
+            /** By */
+            by: string;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * DealCopilotEvent
+         * @description Server-sent event of POST /api/deals/copilot/stream: sources first, then tokens, then done.
+         */
+        DealCopilotEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "sources" | "token" | "done" | "error";
+            /** Text */
+            text?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["KnowledgeSource"][];
+            /** Model */
+            model?: string | null;
+            /** Grounding */
+            grounding?: ("sources" | "deal" | "no_knowledge" | "off_topic") | null;
+        };
+        /** DealCopilotRequest */
+        DealCopilotRequest: {
+            /**
+             * As User
+             * @description Who is asking: the Copilot only sees the deals this person may see
+             */
+            as_user: string;
+            /** Messages */
+            messages: components["schemas"]["ChatTurn"][];
+            /**
+             * Deal Id
+             * @description The deal on screen, if any
+             */
+            deal_id?: string | null;
+            /** Model */
+            model?: string | null;
+        };
+        /** DealCreate */
+        DealCreate: {
+            /**
+             * Name
+             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             */
+            name: string;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Broker
+             * @description Empty: direct business
+             */
+            broker?: string | null;
+            /**
+             * Countries
+             * @default []
+             */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year?: number | null;
+            /** Inception */
+            inception?: string | null;
+            /** Expiry */
+            expiry?: string | null;
+            /**
+             * Quote Deadline
+             * @description When the broker needs our quote
+             */
+            quote_deadline?: string | null;
+            /**
+             * Pricing Due Date
+             * @description When the underwriter needs the pricing (default: a few working days before the quote deadline)
+             */
+            pricing_due_date?: string | null;
+            /**
+             * Multi Year
+             * @default false
+             */
+            multi_year: boolean;
+            /** Line Of Business */
+            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Business Type
+             * @default treaty
+             * @enum {string}
+             */
+            business_type: "treaty" | "facultative";
+            /**
+             * New Business
+             * @description New business (True) or renewal (False)
+             * @default true
+             */
+            new_business: boolean;
+            /**
+             * Retro
+             * @description Retrocession
+             * @default false
+             */
+            retro: boolean;
+            /**
+             * Submission Text
+             * @description Broker email / slip text
+             * @default
+             */
+            submission_text: string;
+            /**
+             * Renewal Of
+             * @description The earlier deal this one renews (set when copying from it)
+             */
+            renewal_of?: string | null;
+            /**
+             * Contracts
+             * @default []
+             */
+            contracts: components["schemas"]["ContractIn"][];
+            /**
+             * By
+             * @description Email of the person creating the deal (assistant or admin)
+             */
+            by: string;
+            /**
+             * Underwriter
+             * @description Underwriter email, picked by the assistant
+             */
+            underwriter?: string | null;
+        };
+        /** DealDecision */
+        DealDecision: {
+            /** By */
+            by: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accepted" | "accepted_with_conditions" | "rejected" | "sent_back";
+            /**
+             * Conditions
+             * @description Required for 'accepted_with_conditions'
+             */
+            conditions?: string | null;
+            /**
+             * Notes
+             * @description Discussion notes; required when rejecting or sending back
+             */
+            notes?: string | null;
+        };
+        /** DealDecline */
+        DealDecline: {
+            /** By */
+            by: string;
+            /** Reason */
+            reason: string;
+        };
+        /** DealDetail */
+        DealDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Source */
+            source: string;
+            /** Name */
+            name: string;
+            /** Cedent */
+            cedent: string;
+            /** Broker */
+            broker: string | null;
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** Inception */
+            inception: string | null;
+            /** Expiry */
+            expiry: string | null;
+            /** Quote Deadline */
+            quote_deadline: string | null;
+            /** Pricing Due Date */
+            pricing_due_date: string | null;
+            /** Line Of Business */
+            line_of_business: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Business Type
+             * @enum {string}
+             */
+            business_type: "treaty" | "facultative";
+            /** New Business */
+            new_business: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up";
+            /** Underwriter */
+            underwriter: string | null;
+            /** Created By */
+            created_by: string;
+            /** Cuo Decision */
+            cuo_decision: ("accepted" | "accepted_with_conditions" | "rejected" | "sent_back") | null;
+            /**
+             * Triage Required
+             * @description The gate's answer (None: not through the gate yet)
+             */
+            triage_required: boolean | null;
+            /**
+             * Referral Cuo
+             * @description Referral: the CUO decides (required by the referral gate, or referred by the underwriter)
+             */
+            referral_cuo?: boolean | null;
+            /** Priority Score */
+            priority_score: number | null;
+            /**
+             * Premium Share Eur
+             * @description Sum over contracts, at our share
+             */
+            premium_share_eur: number;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Contract Count */
+            contract_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Next Meeting At
+             * @description When the CUO discusses the deal
+             */
+            next_meeting_at?: string | null;
+            /** Meeting Kind */
+            meeting_kind?: ("weekly" | "ad_hoc") | null;
+            /**
+             * Meeting Flag
+             * @description The deadline falls before that meeting, or there is no meeting
+             * @default false
+             */
+            meeting_flag: boolean;
+            /**
+             * Triage Reasons
+             * @description Labels of the gate criteria that fired (triage-required deals)
+             * @default []
+             */
+            triage_reasons: string[];
+            /** Multi Year */
+            multi_year: boolean;
+            /** Retro */
+            retro: boolean;
+            /** Submission Text */
+            submission_text: string;
+            /** Contracts */
+            contracts: components["schemas"]["ContractOut"][];
+            /** Files */
+            files: components["schemas"]["DealFileOut"][];
+            gate_result: components["schemas"]["GateResult"] | null;
+            /** @description What the gate would say now (only while the setup is editable) */
+            gate_preview: components["schemas"]["GateResult"] | null;
+            /** Priority Factors */
+            priority_factors: components["schemas"]["PriorityFactor"][];
+            /** Cuo Conditions */
+            cuo_conditions: string | null;
+            /** Cuo Notes */
+            cuo_notes: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decline Reason */
+            decline_reason: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Ready At */
+            ready_at: string | null;
+            /** Adhoc Booked By */
+            adhoc_booked_by: string | null;
+            referral_result: components["schemas"]["ReferralResult"] | null;
+            /** Referral Voluntary */
+            referral_voluntary: boolean;
+            /** Referral Decision */
+            referral_decision: ("completed" | "repricing" | "declined") | null;
+            /** Referral Decided By */
+            referral_decided_by: string | null;
+            /** Referral Decided At */
+            referral_decided_at: string | null;
+            /** Referral Notes */
+            referral_notes: string | null;
+            /**
+             * Referral Round
+             * @description How many times the deal entered referral (repricings start new rounds)
+             */
+            referral_round: number;
+            /** Quoted At */
+            quoted_at: string | null;
+            /** Quote Note */
+            quote_note: string | null;
+            /** Fot Received At */
+            fot_received_at: string | null;
+            /** Fot Note */
+            fot_note: string | null;
+            /**
+             * Offer Deadline
+             * @description Respond-by date of the FOTs: the pricing deadline once the FOTs are in
+             */
+            offer_deadline: string | null;
+            /** Fot Repricing Referral */
+            fot_repricing_referral: boolean | null;
+            /** Written At */
+            written_at: string | null;
+            /** Write Note */
+            write_note: string | null;
+            /** Response At */
+            response_at: string | null;
+            /** Sap Exported At */
+            sap_exported_at: string | null;
+            /** Sap Registered At */
+            sap_registered_at: string | null;
+            /** Sap Registered By */
+            sap_registered_by: string | null;
+            /** Renewal Of */
+            renewal_of: string | null;
+            /** @description The renewed deal's triage outcome, when the viewer may see it */
+            previous: components["schemas"]["PreviousTriage"] | null;
+            /** @description The last triage briefing drafted for the CUO */
+            briefing: components["schemas"]["BriefingOut"] | null;
+            /** Activity */
+            activity: components["schemas"]["DealActivity"][];
+            /**
+             * Missing For Submit
+             * @description What still has to be filled in before the gate
+             */
+            missing_for_submit: string[];
+            /**
+             * Allowed Actions
+             * @description What the viewer may do now: edit, assign, submit, complete, decline, decide, upload, schedule, referral
+             */
+            allowed_actions: string[];
+        };
+        /** DealExtractRequest */
+        DealExtractRequest: {
+            /** By */
+            by: string;
+            /**
+             * Text
+             * @description The broker email / slip text
+             */
+            text: string;
+            /** Model */
+            model?: string | null;
+        };
+        /** DealExtraction */
+        DealExtraction: {
+            extracted: components["schemas"]["ExtractedDeal"];
+            /**
+             * Filled
+             * @description Deal fields the AI found a value for
+             */
+            filled: string[];
+            /**
+             * Notes
+             * @description What was adjusted, e.g. a cedent matched to the cedent list
+             */
+            notes: string[];
+            /** Model */
+            model: string;
+        };
+        /**
+         * DealFields
+         * @description The submission setup. Only name and cedent are needed to save; submitting to the gate checks the rest.
+         */
+        DealFields: {
+            /**
+             * Name
+             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             */
+            name: string;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Broker
+             * @description Empty: direct business
+             */
+            broker?: string | null;
+            /**
+             * Countries
+             * @default []
+             */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year?: number | null;
+            /** Inception */
+            inception?: string | null;
+            /** Expiry */
+            expiry?: string | null;
+            /**
+             * Quote Deadline
+             * @description When the broker needs our quote
+             */
+            quote_deadline?: string | null;
+            /**
+             * Pricing Due Date
+             * @description When the underwriter needs the pricing (default: a few working days before the quote deadline)
+             */
+            pricing_due_date?: string | null;
+            /**
+             * Multi Year
+             * @default false
+             */
+            multi_year: boolean;
+            /** Line Of Business */
+            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Business Type
+             * @default treaty
+             * @enum {string}
+             */
+            business_type: "treaty" | "facultative";
+            /**
+             * New Business
+             * @description New business (True) or renewal (False)
+             * @default true
+             */
+            new_business: boolean;
+            /**
+             * Retro
+             * @description Retrocession
+             * @default false
+             */
+            retro: boolean;
+            /**
+             * Submission Text
+             * @description Broker email / slip text
+             * @default
+             */
+            submission_text: string;
+            /**
+             * Renewal Of
+             * @description The earlier deal this one renews (set when copying from it)
+             */
+            renewal_of?: string | null;
+            /**
+             * Contracts
+             * @default []
+             */
+            contracts: components["schemas"]["ContractIn"][];
+        };
+        /** DealFileOut */
+        DealFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "slip" | "triangles" | "historical_losses" | "exposures" | "other";
+            /** Uploaded By */
+            uploaded_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DealFotRepricing */
+        DealFotRepricing: {
+            /** By */
+            by: string;
+            /**
+             * Notes
+             * @description What changed in the FOTs / what to reprice
+             */
+            notes: string;
+            /**
+             * Pricing Ids
+             * @description Empty = every pricing of the deal
+             * @default []
+             */
+            pricing_ids: string[];
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Referral Again
+             * @description After the repricing: run the referral again (True) or go straight back to the offer
+             */
+            referral_again: boolean;
+        };
+        /** DealFots */
+        DealFots: {
+            /** By */
+            by: string;
+            /**
+             * Shares
+             * @description Share offered to us per contract
+             * @default []
+             */
+            shares: components["schemas"]["ShareEntry"][];
+            /**
+             * Offer Deadline
+             * @description When we must respond (replaces the quote deadline)
+             */
+            offer_deadline?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** DealInsights */
+        DealInsights: {
+            /** Total */
+            total: number;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+            /**
+             * By Status
+             * @description Every status, in workflow order
+             */
+            by_status: components["schemas"]["CountRow"][];
+            /** Through Gate */
+            through_gate: number;
+            /**
+             * Triage Rate
+             * @description Share of deals through the gate that needed triage
+             */
+            triage_rate: number | null;
+            /** Waiting For Cuo */
+            waiting_for_cuo: number;
+            /**
+             * Flagged
+             * @description Triage-required deals whose deadline comes before their meeting
+             */
+            flagged: number;
+            /**
+             * Decisions
+             * @description Latest CUO decision per deal
+             */
+            decisions: components["schemas"]["CountRow"][];
+            /**
+             * Criteria
+             * @description Most-fired first
+             */
+            criteria: components["schemas"]["CriterionRow"][];
+            /** Median Days To Ready */
+            median_days_to_ready: number | null;
+            /** Median Days To Ready With Triage */
+            median_days_to_ready_with_triage: number | null;
+            /** Median Days To Ready Without Triage */
+            median_days_to_ready_without_triage: number | null;
+            /**
+             * Median Days To Decision
+             * @description Submitted to the gate -> CUO decision
+             */
+            median_days_to_decision: number | null;
+            /** Weekly */
+            weekly: components["schemas"]["WeekRow"][];
+            /**
+             * Includes Demo
+             * @description Synthetic demo deals are part of these numbers
+             */
+            includes_demo: boolean;
+        };
+        /** DealOut */
+        DealOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Source */
+            source: string;
+            /** Name */
+            name: string;
+            /** Cedent */
+            cedent: string;
+            /** Broker */
+            broker: string | null;
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** Inception */
+            inception: string | null;
+            /** Expiry */
+            expiry: string | null;
+            /** Quote Deadline */
+            quote_deadline: string | null;
+            /** Pricing Due Date */
+            pricing_due_date: string | null;
+            /** Line Of Business */
+            line_of_business: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Business Type
+             * @enum {string}
+             */
+            business_type: "treaty" | "facultative";
+            /** New Business */
+            new_business: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up";
+            /** Underwriter */
+            underwriter: string | null;
+            /** Created By */
+            created_by: string;
+            /** Cuo Decision */
+            cuo_decision: ("accepted" | "accepted_with_conditions" | "rejected" | "sent_back") | null;
+            /**
+             * Triage Required
+             * @description The gate's answer (None: not through the gate yet)
+             */
+            triage_required: boolean | null;
+            /**
+             * Referral Cuo
+             * @description Referral: the CUO decides (required by the referral gate, or referred by the underwriter)
+             */
+            referral_cuo?: boolean | null;
+            /** Priority Score */
+            priority_score: number | null;
+            /**
+             * Premium Share Eur
+             * @description Sum over contracts, at our share
+             */
+            premium_share_eur: number;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Contract Count */
+            contract_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Next Meeting At
+             * @description When the CUO discusses the deal
+             */
+            next_meeting_at?: string | null;
+            /** Meeting Kind */
+            meeting_kind?: ("weekly" | "ad_hoc") | null;
+            /**
+             * Meeting Flag
+             * @description The deadline falls before that meeting, or there is no meeting
+             * @default false
+             */
+            meeting_flag: boolean;
+            /**
+             * Triage Reasons
+             * @description Labels of the gate criteria that fired (triage-required deals)
+             * @default []
+             */
+            triage_reasons: string[];
+        };
+        /** DealPage */
+        DealPage: {
+            /** Items */
+            items: components["schemas"]["DealOut"][];
+            /** Total */
+            total: number;
+        };
+        /** DealPersonOut */
+        DealPersonOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "assistant" | "underwriter" | "cuo" | "admin" | "actuary";
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Is Pricing Lead
+             * @description Actuaries: currently the pricing lead
+             */
+            is_pricing_lead: boolean;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Meeting Weekday
+             * @description Underwriters: weekday of the weekly 1:1 with the CUO (0 = Monday)
+             */
+            meeting_weekday: number | null;
+            /**
+             * Meeting Time
+             * @description Underwriters: time of the weekly 1:1, 'HH:MM' in the desk's time zone
+             */
+            meeting_time: string | null;
+        };
+        /** DealQuote */
+        DealQuote: {
+            /** By */
+            by: string;
+            /**
+             * Shares
+             * @description Quoted share per contract
+             * @default []
+             */
+            shares: components["schemas"]["ShareEntry"][];
+            /** Note */
+            note?: string | null;
+        };
+        /** DealReference */
+        DealReference: {
+            /** Countries */
+            countries: components["schemas"]["CountryOut"][];
+            /** Office Countries */
+            office_countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Structure Labels */
+            structure_labels: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * DealReferralAction
+         * @description The referral decision (the CUO for a CUO referral, else the underwriter).
+         */
+        DealReferralAction: {
+            /** By */
+            by: string;
+            /**
+             * Action
+             * @description refer: the underwriter asks the CUO to decide
+             * @enum {string}
+             */
+            action: "complete" | "repricing" | "decline" | "refer";
+            /**
+             * Notes
+             * @description Required for repricing, decline and refer
+             */
+            notes?: string | null;
+            /**
+             * Pricing Ids
+             * @description Repricing: the pricings to redo (empty = all of the deal)
+             * @default []
+             */
+            pricing_ids: string[];
+            /**
+             * Due Date
+             * @description Repricing: the new pricing due date
+             */
+            due_date?: string | null;
+        };
+        /** DealResponse */
+        DealResponse: {
+            /** By */
+            by: string;
+            /**
+             * Shares
+             * @description Signed share per contract (every contract); 0 everywhere = not taken up
+             */
+            shares: components["schemas"]["ShareEntry"][];
+        };
+        /** DealRules */
+        DealRules: {
+            /**
+             * @default {
+             *       "max_limit_eur": 50000000,
+             *       "max_premium_eur": 10000000,
+             *       "triage_lines": [
+             *         "Cyber",
+             *         "Credit & Surety"
+             *       ],
+             *       "sanctioned_countries": [
+             *         "RU",
+             *         "BY",
+             *         "IR",
+             *         "KP",
+             *         "SY",
+             *         "CU",
+             *         "VE"
+             *       ],
+             *       "cat_exposed_countries": [
+             *         "JP",
+             *         "NZ",
+             *         "CL",
+             *         "PH",
+             *         "TR",
+             *         "MX"
+             *       ],
+             *       "known_brokers": [
+             *         "Meridian Re Brokers",
+             *         "Atlas Risk Partners",
+             *         "Harbour Street Partners",
+             *         "Cordell & Finch"
+             *       ],
+             *       "disabled": []
+             *     }
+             */
+            gate: components["schemas"]["GateRules"];
+            /**
+             * @default {
+             *       "max_limit_eur": 100000000,
+             *       "max_premium_eur": 20000000,
+             *       "country_budget_eur": 250000000,
+             *       "country_budgets_eur": {
+             *         "CL": 60000000,
+             *         "JP": 150000000,
+             *         "NZ": 80000000,
+             *         "US": 400000000
+             *       },
+             *       "disabled": []
+             *     }
+             */
+            referral: components["schemas"]["ReferralRules"];
+            /**
+             * @default {
+             *       "deadline_weight": 0.45,
+             *       "size_weight": 0.35,
+             *       "client_weight": 0.2,
+             *       "deadline_horizon_days": 60,
+             *       "size_premium_eur": 10000000,
+             *       "size_limit_eur": 100000000,
+             *       "tier_scores": {
+             *         "key": 1,
+             *         "other": 0.2,
+             *         "standard": 0.5
+             *       }
+             *     }
+             */
+            priority: components["schemas"]["PriorityRules"];
+            /**
+             * @default {
+             *       "due_working_days": 5,
+             *       "due_weight": 0.35,
+             *       "deadline_weight": 0.15,
+             *       "size_weight": 0.2,
+             *       "client_weight": 0.15,
+             *       "complexity_weight": 0.15,
+             *       "due_horizon_days": 30,
+             *       "deadline_horizon_days": 60,
+             *       "complexity_reference_hours": 48,
+             *       "assign_line_weight": 0.3,
+             *       "assign_country_weight": 0.25,
+             *       "assign_continuity_weight": 0.2,
+             *       "assign_availability_weight": 0.25
+             *     }
+             */
+            pricing: components["schemas"]["PricingRules"];
+            /**
+             * Fx To Eur
+             * @description 1 unit of the currency in EUR
+             * @default {
+             *       "EUR": 1,
+             *       "USD": 0.92,
+             *       "CHF": 1.05,
+             *       "GBP": 1.17,
+             *       "JPY": 0.0062
+             *     }
+             */
+            fx_to_eur: {
+                [key: string]: number;
+            };
+        };
+        /** DealRulesOut */
+        DealRulesOut: {
+            /** Version */
+            version: number;
+            rules: components["schemas"]["DealRules"];
+            /** Updated By */
+            updated_by: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** DealRulesUpdate */
+        DealRulesUpdate: {
+            /**
+             * By
+             * @description Admin email
+             */
+            by: string;
+            rules: components["schemas"]["DealRules"];
+        };
+        /** DealUpdate */
+        DealUpdate: {
+            /**
+             * Name
+             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             */
+            name: string;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Broker
+             * @description Empty: direct business
+             */
+            broker?: string | null;
+            /**
+             * Countries
+             * @default []
+             */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year?: number | null;
+            /** Inception */
+            inception?: string | null;
+            /** Expiry */
+            expiry?: string | null;
+            /**
+             * Quote Deadline
+             * @description When the broker needs our quote
+             */
+            quote_deadline?: string | null;
+            /**
+             * Pricing Due Date
+             * @description When the underwriter needs the pricing (default: a few working days before the quote deadline)
+             */
+            pricing_due_date?: string | null;
+            /**
+             * Multi Year
+             * @default false
+             */
+            multi_year: boolean;
+            /** Line Of Business */
+            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Business Type
+             * @default treaty
+             * @enum {string}
+             */
+            business_type: "treaty" | "facultative";
+            /**
+             * New Business
+             * @description New business (True) or renewal (False)
+             * @default true
+             */
+            new_business: boolean;
+            /**
+             * Retro
+             * @description Retrocession
+             * @default false
+             */
+            retro: boolean;
+            /**
+             * Submission Text
+             * @description Broker email / slip text
+             * @default
+             */
+            submission_text: string;
+            /**
+             * Renewal Of
+             * @description The earlier deal this one renews (set when copying from it)
+             */
+            renewal_of?: string | null;
+            /**
+             * Contracts
+             * @default []
+             */
+            contracts: components["schemas"]["ContractIn"][];
+            /** By */
+            by: string;
+        };
+        /** DealWrite */
+        DealWrite: {
+            /** By */
+            by: string;
+            /**
+             * Shares
+             * @description Our written line per contract (every contract)
+             */
+            shares: components["schemas"]["ShareEntry"][];
+            /** Note */
+            note?: string | null;
         };
         /**
          * Decision
@@ -1164,6 +3479,86 @@ export interface components {
              */
             similarity?: number | null;
         };
+        /**
+         * ExtractedContract
+         * @description One contract as read from the submission. Every field may be null when the text doesn't say.
+         */
+        ExtractedContract: {
+            /** Layer */
+            layer: number | null;
+            /** Structure */
+            structure: ("quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss") | null;
+            /**
+             * Limit Amount
+             * @description 100% limit in units of the currency (e.g. 25000000 for 25m)
+             */
+            limit_amount: number | null;
+            /**
+             * Retention Amount
+             * @description Retention / attachment point, 100%
+             */
+            retention_amount: number | null;
+            /**
+             * Premium Amount
+             * @description Estimated premium income (EPI), 100%
+             */
+            premium_amount: number | null;
+            /** Currency */
+            currency: ("EUR" | "USD" | "CHF" | "GBP" | "JPY") | null;
+            /**
+             * Share Pct
+             * @description Our share offered / requested, in %
+             */
+            share_pct: number | null;
+            /** Commission Pct */
+            commission_pct: number | null;
+            /** Profit Commission Pct */
+            profit_commission_pct: number | null;
+            /** Unlimited Reinstatements */
+            unlimited_reinstatements: boolean | null;
+            /**
+             * Deviations
+             * @description Any wording that departs from standard terms, quoted briefly
+             */
+            deviations: string | null;
+        };
+        /**
+         * ExtractedDeal
+         * @description What the AI read from a broker email / slip. Null = not stated. Never guessed.
+         */
+        ExtractedDeal: {
+            /**
+             * Name
+             * @description Programme / treaty name without the cedent, e.g. 'Property Cat XL'
+             */
+            name: string | null;
+            /** Cedent */
+            cedent: string | null;
+            /** Broker */
+            broker: string | null;
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** Inception */
+            inception: string | null;
+            /** Expiry */
+            expiry: string | null;
+            /** Quote Deadline */
+            quote_deadline: string | null;
+            /** Multi Year */
+            multi_year: boolean | null;
+            /** Line Of Business */
+            line_of_business: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /** Business Type */
+            business_type: ("treaty" | "facultative") | null;
+            /** New Business */
+            new_business: boolean | null;
+            /** Retro */
+            retro: boolean | null;
+            /** Contracts */
+            contracts: components["schemas"]["ExtractedContract"][];
+        };
         /** Facts */
         Facts: {
             /**
@@ -1192,6 +3587,113 @@ export interface components {
              * @enum {string}
              */
             deadline_pressure: "none" | "soft" | "hard";
+        };
+        /** GateHit */
+        GateHit: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "limit_size" | "premium_size" | "new_cedent" | "watch_list_cedent" | "new_broker" | "triage_line" | "sanctioned_territory" | "cat_territory" | "multi_year" | "unlimited_reinstatements" | "retro" | "guideline_deviation";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "size" | "client" | "line_territory" | "terms";
+            /** Label */
+            label: string;
+            /**
+             * Detail
+             * @description Why it fired, with the numbers
+             */
+            detail: string;
+            /**
+             * Layer
+             * @description Contract layer that fired it (None: the deal as a whole)
+             */
+            layer?: number | null;
+        };
+        /** GateResult */
+        GateResult: {
+            /** Triage Required */
+            triage_required: boolean;
+            /** Hits */
+            hits: components["schemas"]["GateHit"][];
+            /** Rule Version */
+            rule_version: number;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+        };
+        /**
+         * GateRules
+         * @description Thresholds and lists the gate checks. Any criterion that fires makes the deal 'Triage required'.
+         */
+        GateRules: {
+            /**
+             * Max Limit Eur
+             * @description Limit at our share (EUR) above which triage is required
+             * @default 50000000
+             */
+            max_limit_eur: number;
+            /**
+             * Max Premium Eur
+             * @description Premium (EPI) at our share (EUR) above which triage is required
+             * @default 10000000
+             */
+            max_premium_eur: number;
+            /**
+             * Triage Lines
+             * @default [
+             *       "Cyber",
+             *       "Credit & Surety"
+             *     ]
+             */
+            triage_lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /**
+             * Sanctioned Countries
+             * @default [
+             *       "RU",
+             *       "BY",
+             *       "IR",
+             *       "KP",
+             *       "SY",
+             *       "CU",
+             *       "VE"
+             *     ]
+             */
+            sanctioned_countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Cat Exposed Countries
+             * @default [
+             *       "JP",
+             *       "NZ",
+             *       "CL",
+             *       "PH",
+             *       "TR",
+             *       "MX"
+             *     ]
+             */
+            cat_exposed_countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Known Brokers
+             * @description Brokers we already work with; any other broker counts as new
+             * @default [
+             *       "Meridian Re Brokers",
+             *       "Atlas Risk Partners",
+             *       "Harbour Street Partners",
+             *       "Cordell & Finch"
+             *     ]
+             */
+            known_brokers: string[];
+            /**
+             * Disabled
+             * @description Criteria switched off
+             * @default []
+             */
+            disabled: ("limit_size" | "premium_size" | "new_cedent" | "watch_list_cedent" | "new_broker" | "triage_line" | "sanctioned_territory" | "cat_territory" | "multi_year" | "unlimited_reinstatements" | "retro" | "guideline_deviation")[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1347,6 +3849,33 @@ export interface components {
             /** Embedded */
             embedded: number;
         };
+        /**
+         * KnowledgeSource
+         * @description Something the AI was given and may cite: a past deal ([D-123]) or a guideline section ([G-slug]).
+         */
+        KnowledgeSource: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deal" | "guideline";
+            /**
+             * Ref Id
+             * @description What the AI cites, e.g. 'D-123' or 'G-cyber'
+             */
+            ref_id: string;
+            /** Title */
+            title: string;
+            /** Snippet */
+            snippet: string;
+            /**
+             * Similarity
+             * @description Cosine similarity to the query; None without embeddings
+             */
+            similarity?: number | null;
+            /** Deal Id */
+            deal_id?: string | null;
+        };
         /** LlmModels */
         LlmModels: {
             /**
@@ -1382,6 +3911,44 @@ export interface components {
             resolution?: ("done" | "cancelled" | "clarification" | "cannot reproduce") | null;
             /** Resolution Comment */
             resolution_comment?: string | null;
+        };
+        /** MeetingSlotUpdate */
+        MeetingSlotUpdate: {
+            /**
+             * By
+             * @description CUO or admin email
+             */
+            by: string;
+            /**
+             * Weekday
+             * @description 0 = Monday; None removes the slot
+             */
+            weekday: number | null;
+            /**
+             * Time
+             * @description 'HH:MM'
+             */
+            time?: string | null;
+        };
+        /** MeetingsOverview */
+        MeetingsOverview: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Needs Slot
+             * @description Flagged: the deadline falls before the meeting (or there is none)
+             */
+            needs_slot: components["schemas"]["DealOut"][];
+            /**
+             * Ad Hoc
+             * @description Deals with an ad-hoc slot, soonest first
+             */
+            ad_hoc: components["schemas"]["DealOut"][];
+            /**
+             * Weekly
+             * @description Every underwriter's next 1:1, soonest first
+             */
+            weekly: components["schemas"]["UnderwriterMeeting"][];
         };
         /** MemberBrief */
         MemberBrief: {
@@ -1528,6 +4095,750 @@ export interface components {
              */
             provider: "azure" | "openai" | "apertus";
         };
+        /** MonthRow */
+        MonthRow: {
+            /**
+             * Month
+             * @description 'YYYY-MM'
+             */
+            month: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Completed */
+            completed: number;
+            /** On Time */
+            on_time: number;
+            /** Late */
+            late: number;
+            /** On Time Rate */
+            on_time_rate: number | null;
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pricing_assigned" | "pricing_handed_over" | "pricing_ready" | "deal_priced" | "pricing_lead" | "referral" | "repricing";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Link */
+            link: string | null;
+            /** Read At */
+            read_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** NotificationPage */
+        NotificationPage: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Unread */
+            unread: number;
+        };
+        /** NotificationsRead */
+        NotificationsRead: {
+            /** As User */
+            as_user: string;
+            /**
+             * Ids
+             * @description None: mark all as read
+             */
+            ids?: string[] | null;
+        };
+        /**
+         * PastPricing
+         * @description An earlier pricing of the same contract, with how long it took.
+         */
+        PastPricing: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "live" | "demo" | "archive";
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** Pricing Type */
+            pricing_type: ("roll_forward" | "standard" | "in_depth" | "summer_study") | null;
+            /** First Actuary */
+            first_actuary: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /**
+             * First Hours
+             * @description First actuary: started -> handed over (roll-forward: -> done), hours
+             */
+            first_hours: number | null;
+            /**
+             * Review Hours
+             * @description Handed over -> both done, hours
+             */
+            review_hours: number | null;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /** PreviousCandidate */
+        PreviousCandidate: {
+            pricing: components["schemas"]["PricingOut"];
+            /**
+             * Similarity
+             * @description Embedding similarity of the contract (unified wording)
+             */
+            similarity: number | null;
+            /** Same Name */
+            same_name: boolean;
+        };
+        /** PreviousLink */
+        PreviousLink: {
+            /** By */
+            by: string;
+            /**
+             * Previous Id
+             * @description None: this contract has not been priced before
+             */
+            previous_id: string | null;
+        };
+        /** PreviousTriage */
+        PreviousTriage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up";
+            /** Triage Required */
+            triage_required: boolean | null;
+            /** Triage Reasons */
+            triage_reasons: string[];
+            /** Cuo Decision */
+            cuo_decision: ("accepted" | "accepted_with_conditions" | "rejected" | "sent_back") | null;
+            /** Cuo Conditions */
+            cuo_conditions: string | null;
+            /** Cuo Notes */
+            cuo_notes: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decline Reason */
+            decline_reason: string | null;
+        };
+        /** PricingActor */
+        PricingActor: {
+            /** By */
+            by: string;
+        };
+        /** PricingAssign */
+        PricingAssign: {
+            /** By */
+            by: string;
+            /**
+             * Pricing Type
+             * @enum {string}
+             */
+            pricing_type: "roll_forward" | "standard" | "in_depth" | "summer_study";
+            /** First Actuary */
+            first_actuary: string;
+            /**
+             * Reviewer
+             * @description Required unless roll-forward; must differ from the first actuary
+             */
+            reviewer?: string | null;
+        };
+        /** PricingDetail */
+        PricingDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "live" | "demo" | "archive";
+            /** Deal Id */
+            deal_id: string | null;
+            /** Contract Id */
+            contract_id: string | null;
+            /** Cedent */
+            cedent: string;
+            /** Programme */
+            programme: string;
+            /** Line Of Business */
+            line_of_business: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Lines
+             * @description Every line in the scope
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Cedent Country */
+            cedent_country: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE") | null;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /** Layer */
+            layer: number;
+            /**
+             * Part
+             * @description Name of a split part, e.g. 'Motor TPL'
+             */
+            part: string | null;
+            /**
+             * Round
+             * @description Pricing round: 2+ after a repricing asked at referral
+             */
+            round: number;
+            /**
+             * Boost
+             * @description The lead's boost for a repricing
+             */
+            boost: ("urgent" | "normal" | "low") | null;
+            /** Repricing Reason */
+            repricing_reason: string | null;
+            /**
+             * Scope
+             * @description The contracts this pricing covers (empty for archive rows)
+             * @default []
+             */
+            scope: components["schemas"]["ScopeItem"][];
+            /**
+             * Scope Label
+             * @description e.g. 'layer 1 · Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'
+             * @default
+             */
+            scope_label: string;
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** New Business */
+            new_business: boolean;
+            /** Premium Share Eur */
+            premium_share_eur: number;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Underwriter */
+            underwriter: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_assign" | "repricing" | "assigned" | "in_progress" | "completed";
+            /** Suggested Type */
+            suggested_type: ("roll_forward" | "standard" | "in_depth" | "summer_study") | null;
+            /** Pricing Type */
+            pricing_type: ("roll_forward" | "standard" | "in_depth" | "summer_study") | null;
+            /** First Actuary */
+            first_actuary: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /**
+             * First Status
+             * @enum {string}
+             */
+            first_status: "not_started" | "in_preparation" | "handed_over" | "done";
+            /** Review Status */
+            review_status: ("waiting" | "in_review" | "done") | null;
+            /**
+             * Due Date
+             * @description Pricing due date: when the underwriter needs the pricing
+             */
+            due_date: string | null;
+            /**
+             * Quote Deadline
+             * @description When the underwriter answers the client
+             */
+            quote_deadline: string | null;
+            /** Priority Score */
+            priority_score: number | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Previous Id */
+            previous_id: string | null;
+            /**
+             * Previous Match
+             * @description How the earlier pricing of this contract was found
+             */
+            previous_match: ("renewal" | "name" | "embedding" | "manual") | null;
+            /**
+             * Previous Similarity
+             * @description Embedding similarity when found by meaning
+             */
+            previous_similarity: number | null;
+            /**
+             * Overdue
+             * @description Not completed and past the pricing due date
+             * @default false
+             */
+            overdue: boolean;
+            /** Priority Factors */
+            priority_factors: components["schemas"]["PriorityFactor"][];
+            /** Assigned By */
+            assigned_by: string | null;
+            /** Assigned At */
+            assigned_at: string | null;
+            /** First Started At */
+            first_started_at: string | null;
+            /** Handed Over At */
+            handed_over_at: string | null;
+            /** First Done At */
+            first_done_at: string | null;
+            /** Review Started At */
+            review_started_at: string | null;
+            /** Review Done At */
+            review_done_at: string | null;
+            /**
+             * History
+             * @description Earlier pricings of this contract, latest first (up to 3)
+             */
+            history: components["schemas"]["PastPricing"][];
+            /**
+             * Also Previous
+             * @description More earlier pricings covered by this one (brought in by a merge)
+             */
+            also_previous: components["schemas"]["PastPricing"][];
+            /**
+             * Siblings
+             * @description Other pricings of the same deal (for merging, and the other parts of a split)
+             */
+            siblings: components["schemas"]["PricingOut"][];
+            /**
+             * Expected Hours
+             * @description Expected pricing time from the history, hours (complexity)
+             */
+            expected_hours: number | null;
+            /** Expected Basis */
+            expected_basis: string;
+            /** Deal Status */
+            deal_status: string | null;
+            /** Activity */
+            activity: components["schemas"]["DealActivity"][];
+            /**
+             * Allowed Actions
+             * @description assign, due_date, and the loop steps this person may take now
+             */
+            allowed_actions: string[];
+        };
+        /** PricingDueDate */
+        PricingDueDate: {
+            /** By */
+            by: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+        };
+        /** PricingInsights */
+        PricingInsights: {
+            /** Open Total */
+            open_total: number;
+            /** To Assign */
+            to_assign: number;
+            /** In Progress */
+            in_progress: number;
+            /**
+             * Overdue
+             * @description Open and past the pricing due date
+             */
+            overdue: number;
+            /**
+             * Reviews Waiting
+             * @description Handed over, review not started
+             */
+            reviews_waiting: number;
+            /** Completed 12M */
+            completed_12m: number;
+            /**
+             * On Time Rate
+             * @description Completed on or before the pricing due date (last 12 months)
+             */
+            on_time_rate: number | null;
+            /** On Time */
+            on_time: number;
+            /** Late */
+            late: number;
+            /**
+             * Median Hours To Complete
+             * @description Assigned -> completed, last 12 months, hours
+             */
+            median_hours_to_complete: number | null;
+            /** Workload */
+            workload: components["schemas"]["ActuaryLoad"][];
+            /** By Type */
+            by_type: components["schemas"]["TypeDuration"][];
+            /** Monthly */
+            monthly: components["schemas"]["MonthRow"][];
+            /** Includes Demo */
+            includes_demo: boolean;
+        };
+        /** PricingLead */
+        PricingLead: {
+            lead: components["schemas"]["DealPersonOut"] | null;
+        };
+        /** PricingMerge */
+        PricingMerge: {
+            /**
+             * By
+             * @description The first actuary of all the pricings
+             */
+            by: string;
+            /**
+             * Pricing Ids
+             * @description Pricings of the same deal to merge into this one
+             */
+            pricing_ids: string[];
+            /**
+             * Part
+             * @description Optional name of the merged pricing
+             */
+            part?: string | null;
+        };
+        /** PricingOut */
+        PricingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "live" | "demo" | "archive";
+            /** Deal Id */
+            deal_id: string | null;
+            /** Contract Id */
+            contract_id: string | null;
+            /** Cedent */
+            cedent: string;
+            /** Programme */
+            programme: string;
+            /** Line Of Business */
+            line_of_business: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
+            /**
+             * Lines
+             * @description Every line in the scope
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Cedent Country */
+            cedent_country: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE") | null;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /** Layer */
+            layer: number;
+            /**
+             * Part
+             * @description Name of a split part, e.g. 'Motor TPL'
+             */
+            part: string | null;
+            /**
+             * Round
+             * @description Pricing round: 2+ after a repricing asked at referral
+             */
+            round: number;
+            /**
+             * Boost
+             * @description The lead's boost for a repricing
+             */
+            boost: ("urgent" | "normal" | "low") | null;
+            /** Repricing Reason */
+            repricing_reason: string | null;
+            /**
+             * Scope
+             * @description The contracts this pricing covers (empty for archive rows)
+             * @default []
+             */
+            scope: components["schemas"]["ScopeItem"][];
+            /**
+             * Scope Label
+             * @description e.g. 'layer 1 · Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'
+             * @default
+             */
+            scope_label: string;
+            /** Underwriting Year */
+            underwriting_year: number | null;
+            /** New Business */
+            new_business: boolean;
+            /** Premium Share Eur */
+            premium_share_eur: number;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Underwriter */
+            underwriter: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_assign" | "repricing" | "assigned" | "in_progress" | "completed";
+            /** Suggested Type */
+            suggested_type: ("roll_forward" | "standard" | "in_depth" | "summer_study") | null;
+            /** Pricing Type */
+            pricing_type: ("roll_forward" | "standard" | "in_depth" | "summer_study") | null;
+            /** First Actuary */
+            first_actuary: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /**
+             * First Status
+             * @enum {string}
+             */
+            first_status: "not_started" | "in_preparation" | "handed_over" | "done";
+            /** Review Status */
+            review_status: ("waiting" | "in_review" | "done") | null;
+            /**
+             * Due Date
+             * @description Pricing due date: when the underwriter needs the pricing
+             */
+            due_date: string | null;
+            /**
+             * Quote Deadline
+             * @description When the underwriter answers the client
+             */
+            quote_deadline: string | null;
+            /** Priority Score */
+            priority_score: number | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Previous Id */
+            previous_id: string | null;
+            /**
+             * Previous Match
+             * @description How the earlier pricing of this contract was found
+             */
+            previous_match: ("renewal" | "name" | "embedding" | "manual") | null;
+            /**
+             * Previous Similarity
+             * @description Embedding similarity when found by meaning
+             */
+            previous_similarity: number | null;
+            /**
+             * Overdue
+             * @description Not completed and past the pricing due date
+             * @default false
+             */
+            overdue: boolean;
+        };
+        /** PricingPage */
+        PricingPage: {
+            /** Items */
+            items: components["schemas"]["PricingOut"][];
+            /** Total */
+            total: number;
+        };
+        /** PricingReprioritise */
+        PricingReprioritise: {
+            /**
+             * By
+             * @description The pricing lead (or the admin)
+             */
+            by: string;
+            /**
+             * Boost
+             * @description urgent / normal / low: moves the repricing among the other pricings
+             * @enum {string}
+             */
+            boost: "urgent" | "normal" | "low";
+            /**
+             * Due Date
+             * @description Optionally change the pricing due date
+             */
+            due_date?: string | null;
+        };
+        /**
+         * PricingRules
+         * @description Pricing: the default pricing due date and the weights of the pricing priority (normalised to sum to 1).
+         */
+        PricingRules: {
+            /**
+             * Due Working Days
+             * @description Default pricing due date: this many working days before the quote deadline
+             * @default 5
+             */
+            due_working_days: number;
+            /**
+             * Due Weight
+             * @description The pricing due date weighs most
+             * @default 0.35
+             */
+            due_weight: number;
+            /**
+             * Deadline Weight
+             * @default 0.15
+             */
+            deadline_weight: number;
+            /**
+             * Size Weight
+             * @default 0.2
+             */
+            size_weight: number;
+            /**
+             * Client Weight
+             * @default 0.15
+             */
+            client_weight: number;
+            /**
+             * Complexity Weight
+             * @default 0.15
+             */
+            complexity_weight: number;
+            /**
+             * Due Horizon Days
+             * @default 30
+             */
+            due_horizon_days: number;
+            /**
+             * Deadline Horizon Days
+             * @default 60
+             */
+            deadline_horizon_days: number;
+            /**
+             * Complexity Reference Hours
+             * @description Past pricing time in hours (first actuary + review) that scores the full complexity factor
+             * @default 48
+             */
+            complexity_reference_hours: number;
+            /**
+             * Assign Line Weight
+             * @description Experience with the line of business
+             * @default 0.3
+             */
+            assign_line_weight: number;
+            /**
+             * Assign Country Weight
+             * @description Experience with the cedent's country
+             * @default 0.25
+             */
+            assign_country_weight: number;
+            /**
+             * Assign Continuity Weight
+             * @description Priced this contract before
+             * @default 0.2
+             */
+            assign_continuity_weight: number;
+            /**
+             * Assign Availability Weight
+             * @description Open workload against capacity
+             * @default 0.25
+             */
+            assign_availability_weight: number;
+        };
+        /** PricingSplit */
+        PricingSplit: {
+            /**
+             * By
+             * @description The first actuary
+             */
+            by: string;
+            /**
+             * Parts
+             * @description The parts; the first keeps this pricing
+             */
+            parts: components["schemas"]["SplitPart"][];
+        };
+        /** PricingStepRequest */
+        PricingStepRequest: {
+            /** By */
+            by: string;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "start" | "hand_over" | "done" | "start_review" | "review_done";
+        };
+        /** PricingTypeChange */
+        PricingTypeChange: {
+            /**
+             * By
+             * @description The first actuary (before the hand-over)
+             */
+            by: string;
+            /**
+             * Pricing Type
+             * @enum {string}
+             */
+            pricing_type: "roll_forward" | "standard" | "in_depth" | "summer_study";
+        };
+        /** PriorityFactor */
+        PriorityFactor: {
+            /**
+             * Factor
+             * @enum {string}
+             */
+            factor: "deadline" | "size" | "client" | "due" | "complexity" | "boost";
+            /** Label */
+            label: string;
+            /**
+             * Value
+             * @description The input, in words (e.g. '12 days to the quote deadline')
+             */
+            value: string;
+            /**
+             * Score
+             * @description 0-1
+             */
+            score: number;
+            /**
+             * Weight
+             * @description Normalised weight
+             */
+            weight: number;
+            /**
+             * Contribution
+             * @description score x weight
+             */
+            contribution: number;
+        };
         /** PriorityRequest */
         PriorityRequest: {
             /**
@@ -1548,6 +4859,56 @@ export interface components {
              * @enum {string}
              */
             priority: "Highest" | "High" | "Medium" | "Low" | "Lowest";
+        };
+        /**
+         * PriorityRules
+         * @description Weights of the 0-1 priority that orders the CUO's queue. Weights are normalised to sum to 1.
+         */
+        PriorityRules: {
+            /**
+             * Deadline Weight
+             * @default 0.45
+             */
+            deadline_weight: number;
+            /**
+             * Size Weight
+             * @default 0.35
+             */
+            size_weight: number;
+            /**
+             * Client Weight
+             * @default 0.2
+             */
+            client_weight: number;
+            /**
+             * Deadline Horizon Days
+             * @description A deadline this many days away (or more) scores 0; today or overdue scores 1
+             * @default 60
+             */
+            deadline_horizon_days: number;
+            /**
+             * Size Premium Eur
+             * @description Premium at our share (EUR) that scores the full size factor
+             * @default 10000000
+             */
+            size_premium_eur: number;
+            /**
+             * Size Limit Eur
+             * @description Limit at our share (EUR) that scores the full size factor
+             * @default 100000000
+             */
+            size_limit_eur: number;
+            /**
+             * Tier Scores
+             * @default {
+             *       "key": 1,
+             *       "standard": 0.5,
+             *       "other": 0.2
+             *     }
+             */
+            tier_scores: {
+                [key: string]: number;
+            };
         };
         /**
          * ReferenceData
@@ -1581,6 +4942,96 @@ export interface components {
                     [key: string]: "Highest" | "High" | "Medium" | "Low" | "Lowest";
                 };
             };
+        };
+        /** ReferralHit */
+        ReferralHit: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "deal_limit" | "deal_premium" | "country_exposure" | "triage_conditions";
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+        };
+        /** ReferralResult */
+        ReferralResult: {
+            /**
+             * Cuo Required
+             * @description Any hit: the CUO decides the referral
+             */
+            cuo_required: boolean;
+            /** Hits */
+            hits: components["schemas"]["ReferralHit"][];
+            /** Rule Version */
+            rule_version: number;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+        };
+        /**
+         * ReferralRules
+         * @description Placeholders until the real CUO referral requirements are known. Any hit means a CUO referral.
+         */
+        ReferralRules: {
+            /**
+             * Max Limit Eur
+             * @description Deal total limit at our share (EUR) above which the CUO decides
+             * @default 100000000
+             */
+            max_limit_eur: number;
+            /**
+             * Max Premium Eur
+             * @description Deal total premium at our share (EUR) above which the CUO decides
+             * @default 20000000
+             */
+            max_premium_eur: number;
+            /**
+             * Country Budget Eur
+             * @description Default exposure budget per country: our limit (EUR) over all live deals
+             * @default 250000000
+             */
+            country_budget_eur: number;
+            /**
+             * Country Budgets Eur
+             * @description Budgets for particular countries (override the default)
+             * @default {
+             *       "JP": 150000000,
+             *       "US": 400000000,
+             *       "NZ": 80000000,
+             *       "CL": 60000000
+             *     }
+             */
+            country_budgets_eur: {
+                [key: string]: number;
+            };
+            /**
+             * Disabled
+             * @default []
+             */
+            disabled: ("deal_limit" | "deal_premium" | "country_exposure" | "triage_conditions")[];
+        };
+        /** RenewalCandidate */
+        RenewalCandidate: {
+            deal: components["schemas"]["DealOut"];
+            /**
+             * Score
+             * @description 0-1, mostly cedent + deal name similarity
+             */
+            score: number;
+            /**
+             * Name Similarity
+             * @description Cedent + deal name text similarity, 0-1
+             */
+            name_similarity: number;
+            /**
+             * Semantic Similarity
+             * @description Embedding similarity of 'cedent - deal name', 0-1
+             */
+            semantic_similarity: number | null;
         };
         /** ReviewCreate */
         ReviewCreate: {
@@ -1673,6 +5124,26 @@ export interface components {
              */
             work_type: "Incident" | "Service Request";
         };
+        /**
+         * ScopeItem
+         * @description One contract a pricing covers.
+         */
+        ScopeItem: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Layer */
+            layer: number;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /** Lines */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+        };
         /** ServiceBrief */
         ServiceBrief: {
             /**
@@ -1720,6 +5191,53 @@ export interface components {
             max_share: number;
             /** Default Capacity */
             default_capacity: number;
+        };
+        /** ShareEntry */
+        ShareEntry: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /**
+             * Share
+             * @description %
+             */
+            share: number;
+        };
+        /** SimilarDeal */
+        SimilarDeal: {
+            deal: components["schemas"]["DealOut"];
+            /**
+             * Similarity
+             * @description Embedding similarity of the whole deal, 0-1 (None: attribute match)
+             */
+            similarity: number | null;
+            /**
+             * Renewal Chain
+             * @description This deal's earlier or later version
+             */
+            renewal_chain: boolean;
+            /** Triage Reasons */
+            triage_reasons: string[];
+            /** Cuo Conditions */
+            cuo_conditions: string | null;
+            /** Cuo Notes */
+            cuo_notes: string | null;
+        };
+        /** SplitPart */
+        SplitPart: {
+            /**
+             * Name
+             * @description Free name, e.g. 'Motor TPL' or 'Casualty part'
+             */
+            name: string;
+            /**
+             * Lines
+             * @description Lines this part covers (among the pricing's lines); empty = all of them
+             * @default []
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
         };
         /**
          * StaffCheck
@@ -2051,6 +5569,32 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * TriageBriefing
+         * @description A one-page note for the CUO's triage discussion. Cites [D-n] deals and [G-x] guidelines it was given.
+         */
+        TriageBriefing: {
+            /**
+             * Summary
+             * @description Two to four sentences: what the deal is and why it is in triage
+             */
+            summary: string;
+            /**
+             * Key Risks
+             * @description Each tied to a fired criterion, a number or a guideline
+             */
+            key_risks: string[];
+            /**
+             * Precedents
+             * @description What happened with the previous year / similar deals, with citations
+             */
+            precedents: string[];
+            /**
+             * Questions
+             * @description Questions the CUO may want the underwriter to answer
+             */
+            questions: string[];
+        };
         /** TriageRequest */
         TriageRequest: {
             /**
@@ -2195,6 +5739,42 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** TypeDuration */
+        TypeDuration: {
+            /**
+             * Pricing Type
+             * @enum {string}
+             */
+            pricing_type: "roll_forward" | "standard" | "in_depth" | "summer_study";
+            /**
+             * Count
+             * @description Completed pricings of this type in the last 3 underwriting years (archive included)
+             */
+            count: number;
+            /** Median First Hours */
+            median_first_hours: number | null;
+            /** Median Review Hours */
+            median_review_hours: number | null;
+            /**
+             * Median Total Hours
+             * @description First actuary started -> pricing completed, hours
+             */
+            median_total_hours: number | null;
+        };
+        /** UnderwriterMeeting */
+        UnderwriterMeeting: {
+            underwriter: components["schemas"]["DealPersonOut"];
+            /**
+             * Next At
+             * @description Next weekly 1:1 (None: no slot set)
+             */
+            next_at: string | null;
+            /**
+             * Agenda
+             * @description Triage-required deals discussed there, highest priority first
+             */
+            agenda: components["schemas"]["DealOut"][];
+        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -2223,6 +5803,27 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeekRow */
+        WeekRow: {
+            /**
+             * Week
+             * @description ISO week, e.g. '2026-W39'
+             */
+            week: string;
+            /**
+             * Start
+             * Format: date
+             * @description Monday of that week
+             */
+            start: string;
+            /** Received */
+            received: number;
+            /**
+             * Ready
+             * @description Deals that became ready for pricing that week
+             */
+            ready: number;
         };
         /**
          * WorkUpdate
@@ -3470,6 +7071,1802 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Department"][];
+                };
+            };
+        };
+    };
+    extract_submission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealExtractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealExtraction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_renewal_candidates: {
+        parameters: {
+            query: {
+                as_user: string;
+                cedent: string;
+                name: string;
+                /** @description The deal being set up (never its own match) */
+                exclude?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalCandidate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renewal_template: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealFields"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similar_deals: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarDeal"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_briefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealAiRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_deal_copilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealCopilotRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events: one 'sources', many 'token', then 'done' */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                    "application/json": components["schemas"]["DealCopilotEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deal_reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealReference"];
+                };
+            };
+        };
+    };
+    list_deal_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPersonOut"][];
+                };
+            };
+        };
+    };
+    list_cedents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CedentOut"][];
+                };
+            };
+        };
+    };
+    get_deal_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealRulesOut"];
+                };
+            };
+        };
+    };
+    update_deal_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealRulesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deals: {
+        parameters: {
+            query: {
+                /** @description Email of the person viewing: decides what they may see */
+                as_user: string;
+                view?: "action" | "mine" | "all";
+                status?: ("received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up") | null;
+                /** @description Search deal name and cedent */
+                q?: string | null;
+                /** @description Also list ready-for-pricing, declined and rejected deals */
+                include_closed?: boolean;
+                sort?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_triage_meetings: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deal_insights: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealInsights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_meeting_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                email: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingSlotUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_deal_detail: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealAssign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealActor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealDecline"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    book_adhoc_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdhocSlot"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    referral_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealReferralAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealQuote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_fots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealFots"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repricing_per_fots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealFotRepricing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cedent_response: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealResponse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sap_export: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sap_registered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealActor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_deal_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_deal_file"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_deal_file: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_deal_file: {
+        parameters: {
+            query: {
+                by: string;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pricing_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingLead"];
+                };
+            };
+        };
+    };
+    take_pricing_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingActor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingLead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_pricing_lead: {
+        parameters: {
+            query: {
+                /** @description Admin email, or the current lead stepping down */
+                by: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingLead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pricings: {
+        parameters: {
+            query: {
+                as_user: string;
+                view?: "queue" | "mine" | "review" | "all";
+                /** @description Only this deal's pricings (all statuses) */
+                deal_id?: string | null;
+                include_completed?: boolean;
+                /** @description Search cedent and programme */
+                q?: string | null;
+                sort?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pricing_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActuaryLoad"][];
+                };
+            };
+        };
+    };
+    pricing_insights: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingInsights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pricing_detail: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingAssign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignment_suggestions: {
+        parameters: {
+            query: {
+                as_user: string;
+                /** @description The chosen first actuary: excluded from the reviewers */
+                first?: string | null;
+            };
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentSuggestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previous_candidates: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviousCandidate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_previous_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviousLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_pricings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingSplit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_pricing_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingTypeChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprioritise_repricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingReprioritise"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_pricing_due_date: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingDueDate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_deal_pricing_due_date: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingDueDate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pricing_step: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pricing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications: {
+        parameters: {
+            query: {
+                as_user: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

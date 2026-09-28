@@ -129,9 +129,12 @@ export function LineChart({ days, values, color = SERIES[0], format, label, maxY
 }
 
 /** Stacked daily columns for 2-3 series, per-column tooltip, optional table view. */
-export function StackedColumns({ days, series }: {
+export function StackedColumns({ days, series, label = 'Tickets triaged per day by route', unit = 'tickets' }: {
   days: string[]
   series: { label: string; color: string; values: number[] }[]
+  /** Accessible name of the chart, and the unit in the tooltip (defaults: the IT Impact dashboard). */
+  label?: string
+  unit?: string
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
@@ -148,7 +151,7 @@ export function StackedColumns({ days, series }: {
 
   return (
     <div ref={ref} className="relative" onPointerLeave={() => setHover(null)}>
-      <svg width={width} height={height} role="img" aria-label="Tickets triaged per day by route">
+      <svg width={width} height={height} role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={pad.l + w} y1={pad.t + h - y(t)} y2={pad.t + h - y(t)} stroke={GRID} strokeWidth={1} />
@@ -184,7 +187,7 @@ export function StackedColumns({ days, series }: {
       </svg>
       {hover !== null && (
         <Tooltip x={pad.l + band * hover + band / 2} y={pad.t + h - y(totals[hover])} width={width}>
-          <p className="text-sm font-semibold text-ink">{totals[hover]} tickets</p>
+          <p className="text-sm font-semibold text-ink">{totals[hover]} {unit}</p>
           <p className="mb-1 text-muted">{shortDay(days[hover])}</p>
           {[...series].reverse().map((s) => (
             <p key={s.label} className="flex items-center gap-1.5">
@@ -199,16 +202,18 @@ export function StackedColumns({ days, series }: {
 }
 
 /** Horizontal bars in HTML; value at the tip, tooltip via title, text in text tokens. */
-export function HBars({ rows, color = SERIES[0], format = String }: {
+export function HBars({ rows, color = SERIES[0], format = String, labelWidth = '9rem' }: {
   rows: { label: string; value: number; hint?: string }[]
   color?: string
   format?: (v: number) => string
+  /** Width of the label column (long labels truncate, the full text is in the tooltip). */
+  labelWidth?: string
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value))
   return (
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[9rem_1fr] items-center gap-3 text-sm" title={r.hint ?? `${r.label}: ${format(r.value)}`}>
+        <div key={r.label} className="grid items-center gap-3 text-sm" style={{ gridTemplateColumns: `${labelWidth} 1fr` }} title={r.hint ?? `${r.label}: ${format(r.value)}`}>
           <span className="truncate text-muted">{r.label}</span>
           <span className="flex items-center gap-2">
             <span className="h-3 rounded-r" style={{ width: `${(r.value / max) * 85}%`, minWidth: r.value ? 4 : 0, background: color }} />

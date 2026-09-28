@@ -23,6 +23,8 @@ inside when a ticket is triaged. Each page stands on its own, but reading them i
 | 14 | [Impact and demo data](14-Impact-and-Demo-Data.md) | The pain points we solve, the Impact dashboard, the simulated history |
 | 15 | [Roles and ticket lifecycle](15-Roles-and-Ticket-Lifecycle.md) | Team Lead / Analyst, Specialist, Admin; from arrival to done |
 | 16 | [Screen tour](16-Screen-Tour.md) | Every screen with screenshots |
+| 17 | [Reinsurance deal triage](17-Reinsurance-Deal-Triage.md) | The deal module: roles, gate, CUO triage, meetings, AI, dashboard |
+| 18 | [Pricing](18-Pricing.md) | After triage: the pricing lead, the two-actuary loop, assignment help, dashboard |
 
 ## The system in 30 seconds
 

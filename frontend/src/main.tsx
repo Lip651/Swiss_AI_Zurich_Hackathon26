@@ -3,7 +3,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
-import CopilotProvider from './copilot/CopilotProvider.tsx'
 import ModelProvider from './model/ModelProvider.tsx'
 import ViewerProvider from './viewas/ViewerProvider.tsx'
 import './index.css'
@@ -18,9 +17,7 @@ createRoot(document.getElementById('root')!).render(
       <ModelProvider>
         <ViewerProvider>
           <BrowserRouter>
-            <CopilotProvider>
-              <App />
-            </CopilotProvider>
+            <App />
           </BrowserRouter>
         </ViewerProvider>
       </ModelProvider>

@@ -418,7 +418,7 @@ function DoneBanner({ message, ticketId, onClose }: { message: string; ticketId:
       <span className="font-medium">{message}</span>
       <span className="ml-auto flex gap-2">
         {next ? <Button onClick={() => { onClose(); navigate(`/tickets/${next.id}`) }}>Next in inbox: #{next.number} →</Button>
-          : <Button variant="secondary" onClick={() => navigate('/')}>Inbox is clear: back to the queue</Button>}
+          : <Button variant="secondary" onClick={() => navigate('/queue')}>Inbox is clear: back to the queue</Button>}
         <Button variant="ghost" onClick={onClose}>Dismiss</Button>
       </span>
     </div>
@@ -516,7 +516,7 @@ export default function TicketPage() {
     <div className="flex flex-col gap-5">
       {/* header */}
       <div className="rounded-xl border border-line bg-surface p-5 shadow-card">
-        <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"><ArrowLeft size={14} />Queue</Link>
+        <Link to="/queue" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"><ArrowLeft size={14} />Queue</Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">#{ticket.number} · {ticket.source} · {ticket.business_entity ?? 'no entity'} · {ticket.reporter ?? 'unknown reporter'}</p>

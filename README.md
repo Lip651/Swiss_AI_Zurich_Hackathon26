@@ -51,14 +51,14 @@ There is no login in this prototype: use the persona button (top right) to act a
 
 ## Quick start (local, about 5 minutes)
 
-**You need:** Docker Desktop (running), `git`, `make`, and ideally an OpenAI API key.
+**You need:** Docker Desktop (running), `git`, `make`, and, for the AI features, Azure OpenAI details from IT.
 
 ```bash
 git clone https://github.com/Shivamm08/Swiss_AI_Zurich_Hackathon26.git
 cd Swiss_AI_Zurich_Hackathon26
 git checkout reinsurance-only
 
-cp .env.example .env          # then open .env and paste your OPENAI_API_KEY
+cp .env.example .env          # then fill in the AZURE_OPENAI_* values (optional)
 make up-local                 # start everything with a local database (keep this terminal open)
 ```
 
@@ -73,12 +73,11 @@ make seed-deals               # 80 synthetic deals over 8 weeks + 3 years of pri
 | http://localhost:5173 | The app |
 | http://localhost:8000/docs | API documentation (try every endpoint) |
 
-No OpenAI key? Everything except the AI features works, and the triage briefing falls back to a
+No Azure OpenAI yet? Everything except the AI features works, and the triage briefing falls back to a
 rule-based version. Stop the app with `Ctrl+C` or `make down`.
 
-The AI features send deal text to the configured model. Use real deal data only with a provider your
-company has approved (for example Azure OpenAI in your own tenant): see
-[Configuration](docs/wiki/04-Configuration.md).
+The AI features send deal text only to Azure OpenAI in your company's own tenant. What to ask IT
+for: [Configuration](docs/wiki/04-Configuration.md#what-to-ask-it-for).
 
 **Deploying?** Backend on Render (`render.yaml`), frontend on Vercel (root directory `frontend`,
 `VITE_API_URL` = the Render URL): see [Deploying](docs/wiki/03-Setup-and-Running.md#deploying-vercel--render).
@@ -107,7 +106,7 @@ Agreed requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
-| AI | OpenAI (default) or Azure OpenAI, chosen per request in the UI. Embeddings: `text-embedding-3-small` |
+| AI | Azure OpenAI in the company tenant only: one chat deployment, one `text-embedding-3-small` deployment |
 | Database | Its own PostgreSQL 16/17 + pgvector database (`reinsurance`): local in Docker, or a Supabase project of its own |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router, lucide icons |
 | Contract | OpenAPI → generated TypeScript types, so frontend and backend can't drift apart |

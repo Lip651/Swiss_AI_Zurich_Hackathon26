@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDealCopilotChat } from '../api/dealCopilot'
-import { useSelectedModel } from '../model/context'
 import { useDealViewer } from './context'
 import { DealCopilotContext, type DealRef } from './copilotContext'
 import DealCopilotPanel from './DealCopilotPanel'
@@ -10,7 +9,6 @@ import DealCopilotPanel from './DealCopilotPanel'
 export default function DealCopilotProvider({ children }: { children: ReactNode }) {
   const chat = useDealCopilotChat()
   const { person } = useDealViewer()
-  const { model } = useSelectedModel()
   const [open, setOpen] = useState(false)
   const [deal, setDeal] = useState<DealRef | null>(null)
   const clearRef = useRef(chat.clear)
@@ -31,7 +29,7 @@ export default function DealCopilotProvider({ children }: { children: ReactNode 
     <DealCopilotContext.Provider value={value}>
       {children}
       <DealCopilotPanel open={open} onClose={() => setOpen(false)} messages={chat.messages} busy={chat.busy}
-        onSend={(text) => person && chat.send(text, { asUser: person.email, dealId: deal?.id, model })}
+        onSend={(text) => person && chat.send(text, { asUser: person.email, dealId: deal?.id })}
         onStop={chat.stop} onClear={chat.clear} deal={deal} onClearDeal={() => setDeal(null)} />
     </DealCopilotContext.Provider>
   )

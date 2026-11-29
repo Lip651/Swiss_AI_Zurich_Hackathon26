@@ -21,23 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/llm/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Llm Models */
-        get: operations["list_llm_models"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/deals/extract": {
         parameters: {
             query?: never;
@@ -1650,8 +1633,6 @@ export interface components {
         DealAiRequest: {
             /** By */
             by: string;
-            /** Model */
-            model?: string | null;
         };
         /** DealAssign */
         DealAssign: {
@@ -1703,8 +1684,6 @@ export interface components {
              * @description The deal on screen, if any
              */
             deal_id?: string | null;
-            /** Model */
-            model?: string | null;
         };
         /** DealCreate */
         DealCreate: {
@@ -2021,8 +2000,6 @@ export interface components {
              * @description The broker email / slip text
              */
             text: string;
-            /** Model */
-            model?: string | null;
         };
         /** DealExtraction */
         DealExtraction: {
@@ -2697,8 +2674,6 @@ export interface components {
              * @enum {string}
              */
             purpose: "escalate" | "question";
-            /** Model */
-            model?: string | null;
         };
         /**
          * ExtractedContract
@@ -2916,7 +2891,7 @@ export interface components {
              * Llm Provider
              * @enum {string}
              */
-            llm_provider: "azure" | "openai" | "none";
+            llm_provider: "azure" | "none";
             /** Llm Model */
             llm_model: string | null;
             /** Llm Configured */
@@ -3004,22 +2979,6 @@ export interface components {
             guidelines: number;
             /** Deals Embedded */
             deals_embedded: number;
-        };
-        /** LlmModels */
-        LlmModels: {
-            /**
-             * Provider
-             * @description Main provider (Apertus is listed in `models` when configured)
-             * @enum {string}
-             */
-            provider: "azure" | "openai" | "none";
-            /** Default Model */
-            default_model: string | null;
-            /**
-             * Models
-             * @description Choices for the model picker ('heuristic' is always allowed too)
-             */
-            models: components["schemas"]["ModelOption"][];
         };
         /** MeetingSlotUpdate */
         MeetingSlotUpdate: {
@@ -3128,21 +3087,6 @@ export interface components {
             by: string;
             /** Channel */
             channel: string;
-        };
-        /** ModelOption */
-        ModelOption: {
-            /**
-             * Id
-             * @description Send this as `model` in AI requests
-             */
-            id: string;
-            /** Label */
-            label: string;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "azure" | "openai" | "apertus";
         };
         /** MonthRow */
         MonthRow: {
@@ -4314,26 +4258,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
-                };
-            };
-        };
-    };
-    list_llm_models: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LlmModels"];
                 };
             };
         };

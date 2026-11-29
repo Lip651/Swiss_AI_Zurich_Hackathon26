@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import __version__, llm
+from app import __version__
 from app.config import settings
 from app.db import get_db
-from app.schemas import Health, LlmModels
+from app.schemas import Health
 
 router = APIRouter(tags=["system"])
 
@@ -27,11 +27,3 @@ def get_health(db: Session = Depends(get_db)) -> Health:
         version=__version__,
     )
 
-
-@router.get("/llm/models", response_model=LlmModels)
-def list_llm_models() -> LlmModels:
-    return LlmModels(
-        provider=settings.llm_provider,
-        default_model=settings.chat_model,
-        models=list(llm.available_models()),
-    )

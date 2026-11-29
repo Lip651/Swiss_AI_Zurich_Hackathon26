@@ -7,7 +7,7 @@
 | **Docker Desktop**, running | Runs the database, backend and frontend | `docker info` prints a version |
 | **git** | Get the code | `git --version` |
 | **make** | Short commands | `make --version`. macOS: `xcode-select --install` if missing. Windows: use WSL2, or the raw commands below |
-| **OpenAI API key** (recommended) | The AI features (pre-fill, briefings, Copilot, renewal matching) | Without it everything else works; the briefing falls back to a rule-based version |
+| **Azure OpenAI** details (optional) | The AI features (pre-fill, briefings, Copilot, renewal matching) | Without them everything else works; the briefing falls back to a rule-based version. What to ask IT for: [Configuration](04-Configuration.md#what-to-ask-it-for) |
 | Free ports **5173, 8000, 54322** | Frontend, backend, local database | Stop anything else using them |
 
 You don't need Python or Node on your machine: everything runs inside Docker.
@@ -21,11 +21,13 @@ cd Swiss_AI_Zurich_Hackathon26
 cp .env.example .env
 ```
 
-Open `.env` and set at least:
+For the AI features, open `.env` and fill in the Azure OpenAI values from IT (never in `.env.example`):
 
 ```
-OPENAI_API_KEY=sk-...                                        # your key; never put it in .env.example
-LLM_MODEL_CHOICES=gpt-5.4-mini,gpt-5.5,gpt-6-sol,gpt-4.1-mini   # models shown in the picker
+AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+AZURE_OPENAI_API_KEY=...
+AZURE_OPENAI_CHAT_DEPLOYMENT=<chat deployment name>
+AZURE_OPENAI_EMBEDDING_DEPLOYMENT=<embedding deployment name>
 ```
 
 ## Start, use, stop
@@ -110,8 +112,7 @@ Environment variables:
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | The Supabase URL from your local `.env` |
-| `OPENAI_API_KEY` | Your key (never in git) |
-| `LLM_MODEL_CHOICES` | `gpt-5.4-mini,gpt-5.5,gpt-6-sol,gpt-4.1-mini` |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_CHAT_DEPLOYMENT`, `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | From IT (the key never in git) |
 | `CORS_ORIGINS` | Your Vercel URL, e.g. `https://triage-copilot.vercel.app` |
 | `CORS_ORIGIN_REGEX` | Optional: `https://.*\.vercel\.app` to allow preview deployments |
 
@@ -144,9 +145,8 @@ backend wakes up. The frontend keeps retrying and loads everything once it answe
 | Backend exits with `Can't locate revision identified by '00XX'` | The database has one of *our* migrations your code doesn't have yet | Pull the latest branch; see [Database changes](05-Development-Workflow.md#database-changes) |
 | Frontend shows `Failed to resolve import "lucide-react"` (or another package) | Old `node_modules` in the container after a dependency change | `make down` then `make up` / `make up-local` (they refresh dependencies). With plain docker: `docker compose up --build --renew-anon-volumes` |
 | Pages stay empty right after starting | The backend is still applying migrations and syncing the deal data (about 20 s against Supabase) | Nothing: the frontend starts once the backend is healthy (compose healthcheck); reload the page |
-| Model picker says **No LLM configured** | No model configured | Set `OPENAI_API_KEY` in `.env`, then `make down && make up-local` |
+| Briefings say **built by rules**, pre-fill says **No AI model is configured** | Azure OpenAI isn't configured | Fill in the `AZURE_OPENAI_*` values in `.env`, then `make down && make up-local`. `/api/health` shows `llm_configured` |
 | `Bind for 0.0.0.0:5173 failed: port is already allocated` | Another app uses the port | Stop it, or stop an older copy of this stack (`docker ps`) |
-| Model picker lists 50+ models | `LLM_MODEL_CHOICES` missing in your `.env` | Add the line and restart |
 | `password authentication failed` (Supabase) | Wrong or unencoded password | Check the URI; encode special characters |
 | Backend fails with `set: Illegal option -` (Windows) | Script checked out with Windows line endings | The repo's `.gitattributes` prevents it; re-clone, or run `git add --renormalize .` |
 | Changes to `.env` have no effect | Containers read `.env` only when created | `make down && make up-local` (not just a restart) |

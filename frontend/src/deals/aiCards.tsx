@@ -6,7 +6,6 @@ import { Link } from 'react-router-dom'
 import { useDraftBriefing, useSimilarDeals } from '../api/dealHooks'
 import type { DealDetail, KnowledgeSource } from '../api/types'
 import { Button, Card, ErrorBox, Field, Loading, Pill } from '../components/ui'
-import { useSelectedModel } from '../model/context'
 import { PersonName } from './components'
 import { useDealViewer } from './context'
 import { DECISION_LABEL, formatDate, STATUS_STYLE } from './labels'
@@ -92,7 +91,6 @@ export function SimilarDealsCard({ deal }: { deal: DealDetail }) {
 
 export function BriefingCard({ deal }: { deal: DealDetail }) {
   const { person, role } = useDealViewer()
-  const { model } = useSelectedModel()
   const draft = useDraftBriefing()
   if (deal.status !== 'triage_required' && !deal.briefing) return null
   const canDraft = deal.status === 'triage_required' && (role === 'cuo' || role === 'admin' || person?.email === deal.underwriter)
@@ -102,7 +100,7 @@ export function BriefingCard({ deal }: { deal: DealDetail }) {
     <Card title="Triage briefing" icon={<Sparkles size={15} className="text-ai" />}
       actions={canDraft && person && (
         <Button variant={b ? 'ghost' : 'ai'} className="py-1 text-xs" icon={b ? <RefreshCw size={13} /> : <Sparkles size={13} />} disabled={draft.isPending}
-          onClick={() => draft.mutate({ dealId: deal.id, by: person.email, model })}>
+          onClick={() => draft.mutate({ dealId: deal.id, by: person.email })}>
           {draft.isPending ? 'Drafting…' : b ? 'Redraft' : 'Draft briefing'}
         </Button>
       )}>

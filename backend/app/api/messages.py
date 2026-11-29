@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app import llm
 from app.api.deals import get_person, people_by_email
-from app.api.deps import validate_model
 from app.db import get_db
 from app.deals import access, knowledge, messaging
 from app.deals.domain import COUNTRY_NAMES
@@ -162,10 +161,10 @@ def draft_message(body: DraftRequest, db: Session = Depends(get_db)) -> DraftOut
              f"Deadline: {deadline.isoformat() if deadline else 'none set'}\n"
              f"Triage reasons: {reasons or 'none'}\n"
              f"Setup: {knowledge.content_text(deal)}")
-    model = llm.resolve_model(validate_model(body.model))
     user = f"SENDER: {person.name}\nRECIPIENT: {label}\nPURPOSE: {body.purpose}\n{facts}"
+    model = llm.model_name()
     try:
-        text = llm.complete(DRAFT_PROMPT, user, model)
+        text = llm.complete(DRAFT_PROMPT, user)
     except Exception:
         text = None
     if not text:
@@ -173,6 +172,6 @@ def draft_message(body: DraftRequest, db: Session = Depends(get_db)) -> DraftOut
         ask = {"escalate": "It needs your attention now: can you help me move it forward?",
                "question": "Could you share the missing details so we can proceed?"}[body.purpose]
         text = f"Deal #{deal.number} {deal.cedent} · {deal.name} is {deal.status.replace('_', ' ')}{when}. {ask}"
-        model = None
+        model = llm.HEURISTIC
     return DraftOut(channel=channel, recipient_label=label, body=text.strip(),
-                    kind="escalation" if body.purpose == "escalate" else "message", model=llm.model_name(model))
+                    kind="escalation" if body.purpose == "escalate" else "message", model=model)

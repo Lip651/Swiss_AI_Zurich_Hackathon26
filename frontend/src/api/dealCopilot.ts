@@ -27,7 +27,7 @@ export function useDealCopilotChat() {
   const update = (id: string, patch: (m: DealChatMessage) => Partial<DealChatMessage>) =>
     commit(current.current.map((m) => (m.id === id ? { ...m, ...patch(m) } : m)))
 
-  const send = useCallback(async (question: string, opts: { asUser: string; dealId?: string | null; model?: string }) => {
+  const send = useCallback(async (question: string, opts: { asUser: string; dealId?: string | null }) => {
     const text = question.trim()
     if (!text) return
     abortRef.current?.abort()
@@ -42,7 +42,7 @@ export function useDealCopilotChat() {
       const res = await fetch(`${API_BASE}/api/deals/copilot/stream`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ as_user: opts.asUser, messages: history, deal_id: opts.dealId ?? null, model: opts.model ?? null }),
+        body: JSON.stringify({ as_user: opts.asUser, messages: history, deal_id: opts.dealId ?? null }),
         signal: controller.signal,
       })
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.detail ?? `Request failed (${res.status})`)

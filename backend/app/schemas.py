@@ -1,4 +1,4 @@
-"""Shared API models (system endpoints, LLM model picker, chat turns).
+"""Shared API models (system endpoints, chat turns).
 
 The deal and pricing bodies live in app/deals/schemas.py and app/pricing/schemas.py.
 The frontend's TypeScript types are generated from these models
@@ -8,7 +8,7 @@ run `make contract` and commit both generated files.
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.config import LlmProvider
 
@@ -23,21 +23,6 @@ class Health(BaseModel):
     llm_configured: bool
     embeddings_configured: bool
     version: str
-
-
-Provider = Literal["azure", "openai", "apertus"]
-
-
-class ModelOption(BaseModel):
-    id: str = Field(description="Send this as `model` in AI requests")
-    label: str
-    provider: Provider
-
-
-class LlmModels(BaseModel):
-    provider: LlmProvider = Field(description="Main provider (Apertus is listed in `models` when configured)")
-    default_model: str | None
-    models: list[ModelOption] = Field(description="Choices for the model picker ('heuristic' is always allowed too)")
 
 
 # ---------------------------------------------------------------- chat

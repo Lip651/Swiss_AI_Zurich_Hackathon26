@@ -12,8 +12,8 @@ app/
   db.py               engine, sessions
   models.py           database tables (deals, contracts, files, rules, people, cedents, guidelines,
                       pricings, pricing scope, contract chat, messages, notifications)
-  schemas.py          shared API models (health, model picker, chat turns)
-  llm.py              OpenAI / Azure / Apertus clients, model choice, embeddings
+  schemas.py          shared API models (health, chat turns)
+  llm.py              Azure OpenAI client (the only AI provider): chat and embeddings
   api/
     deals.py          /api/deals: setup, gate, CUO decision, meetings, referral, offer, rules, dashboard
     deal_ai.py        AI pre-fill, renewal matching, similar deals, triage briefing, Deal Copilot

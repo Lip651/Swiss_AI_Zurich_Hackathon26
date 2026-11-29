@@ -511,7 +511,6 @@ class ExtractedDeal(BaseModel):
 class DealExtractRequest(BaseModel):
     by: str
     text: str = Field(min_length=20, description="The broker email / slip text")
-    model: str | None = None
 
 
 class DealExtraction(BaseModel):
@@ -571,14 +570,12 @@ class BriefingOut(BaseModel):
 
 class DealAiRequest(BaseModel):
     by: str
-    model: str | None = None
 
 
 class DealCopilotRequest(BaseModel):
     as_user: str = Field(description="Who is asking: the Copilot only sees the deals this person may see")
     messages: list[ChatTurn] = Field(min_length=1)
     deal_id: uuid.UUID | None = Field(None, description="The deal on screen, if any")
-    model: str | None = None
 
 
 class DealCopilotEvent(BaseModel):
@@ -704,7 +701,6 @@ class DraftRequest(BaseModel):
     deal_id: uuid.UUID
     to: str = Field(description="A person's email or a channel id (office:<CC>, team:...)")
     purpose: DraftPurpose
-    model: str | None = None
 
 
 class DraftOut(BaseModel):

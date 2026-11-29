@@ -3,7 +3,6 @@ import { ArrowUp, BookOpen, Briefcase, RotateCcw, Sparkles, Square, X } from 'lu
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { DealChatMessage } from '../api/dealCopilot'
 import { Avatar } from '../components/people'
-import { useSelectedModel } from '../model/context'
 import { Cited } from './aiCards'
 import { useDealViewer } from './context'
 import type { DealRef } from './copilotContext'
@@ -94,7 +93,6 @@ export default function DealCopilotPanel({ open, onClose, messages, busy, onSend
   onClearDeal: () => void
 }) {
   const { person } = useDealViewer()
-  const { model } = useSelectedModel()
   const [draft, setDraft] = useState('')
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -114,7 +112,7 @@ export default function DealCopilotPanel({ open, onClose, messages, busy, onSend
         <Avatar name="Copilot" bot size="md" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Deal Copilot</p>
-          <p className="truncate text-xs text-muted">Guidelines + the deals {person?.name.split(' ')[0] ?? 'you'} may see · {model ?? 'default model'}</p>
+          <p className="truncate text-xs text-muted">Guidelines + the deals {person?.name.split(' ')[0] ?? 'you'} may see</p>
         </div>
         <button type="button" onClick={onClear} className="rounded-lg p-1.5 text-muted hover:bg-surface/70" title="New conversation"><RotateCcw size={16} /></button>
         <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-surface/70" title="Close (Esc)"><X size={18} /></button>

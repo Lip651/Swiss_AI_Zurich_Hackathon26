@@ -189,7 +189,7 @@ export const useUpdateDealRules = () => {
 
 export const useExtractSubmission = () =>
   useMutation({
-    mutationFn: (body: { by: string; text: string; model?: string }) => unwrap(api.POST('/api/deals/extract', { body })),
+    mutationFn: (body: { by: string; text: string }) => unwrap(api.POST('/api/deals/extract', { body })),
   })
 
 /** Earlier deals of the same programme (cedent + deal name). Pass empty strings to skip. */
@@ -215,8 +215,8 @@ export const useSimilarDeals = (dealId: string, asUser: string | undefined) =>
 export const useDraftBriefing = () => {
   const invalidate = useInvalidateDeals()
   return useMutation({
-    mutationFn: ({ dealId, by, model }: { dealId: string; by: string; model?: string }) =>
-      unwrap(api.POST('/api/deals/{deal_id}/briefing', { params: { path: { deal_id: dealId } }, body: { by, model } })),
+    mutationFn: ({ dealId, by }: { dealId: string; by: string }) =>
+      unwrap(api.POST('/api/deals/{deal_id}/briefing', { params: { path: { deal_id: dealId } }, body: { by } })),
     onSuccess: invalidate,
   })
 }

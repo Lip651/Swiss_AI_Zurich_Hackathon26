@@ -43,12 +43,12 @@ Rules:
 Today is {today}. Known cedents: {cedents}. Known brokers: {brokers}."""
 
 
-def extract(db: Session, text: str, rules: DealRules, model: str | None) -> tuple[ExtractedDeal | None, list[str]]:
+def extract(db: Session, text: str, rules: DealRules) -> tuple[ExtractedDeal | None, list[str]]:
     """(what the AI read, notes about adjustments). None when no model is configured."""
     cedents = db.scalars(select(Cedent.name)).all()
     brokers = rules.gate.known_brokers
     prompt = EXTRACT_PROMPT.format(today=date.today().isoformat(), cedents="; ".join(cedents), brokers="; ".join(brokers))
-    result = llm.parse(prompt, text[:12000], ExtractedDeal, model)
+    result = llm.parse(prompt, text[:12000], ExtractedDeal)
     if result is None:
         return None, []
     notes: list[str] = []
@@ -123,7 +123,7 @@ def heuristic_briefing(deal: Deal, previous: Deal | None, similar: list[tuple[De
     )
 
 
-def briefing(db: Session, deal: Deal, person: DealPerson, model: str | None) -> BriefingOut:
+def briefing(db: Session, deal: Deal, person: DealPerson) -> BriefingOut:
     previous = db.get(Deal, deal.renewal_of) if deal.renewal_of else None
     if previous and not access.can_see(person, previous):
         previous = None
@@ -135,10 +135,10 @@ def briefing(db: Session, deal: Deal, person: DealPerson, model: str | None) -> 
     known = {s.ref_id for s in sources}
     result: TriageBriefing | None = None
     try:
-        result = llm.parse(BRIEFING_PROMPT, _facts(deal, previous, similar, guidelines), TriageBriefing, model)
+        result = llm.parse(BRIEFING_PROMPT, _facts(deal, previous, similar, guidelines), TriageBriefing)
     except Exception:
         result = None
-    used = llm.model_name(model) if result else llm.HEURISTIC
+    used = llm.model_name() if result else llm.HEURISTIC
     if result is None:
         result = heuristic_briefing(deal, previous, similar, guidelines)
     clean = TriageBriefing(
@@ -192,7 +192,7 @@ class Grounded:
     grounding: Grounding
 
 
-def ground(db: Session, person: DealPerson, turns: list[ChatTurn], deal: Deal | None, model: str | None) -> Grounded:
+def ground(db: Session, person: DealPerson, turns: list[ChatTurn], deal: Deal | None) -> Grounded:
     question = turns[-1].content
     previous = next((t.content for t in reversed(turns[:-1]) if t.role == "user"), "")
     query = f"{previous}\n{question}".strip() if previous and len(question.split()) <= 8 else question
@@ -200,15 +200,15 @@ def ground(db: Session, person: DealPerson, turns: list[ChatTurn], deal: Deal | 
         reasons = "; ".join(h["label"] for h in (deal.gate_result or {}).get("hits", []))
         query += f"\n{deal.cedent} {deal.line_of_business or ''} {' '.join(deal.countries or [])} {reasons}"
     sources = [s for s in knowledge.copilot_sources(db, query, person) if not deal or s.deal_id != deal.id]
-    if not sources and not _in_scope(turns, model):
+    if not sources and not _in_scope(turns):
         return Grounded([], "", "off_topic")
     context = knowledge.content_text(deal) if deal else ""
     return Grounded(sources, context, "sources" if sources else "deal" if deal else "no_knowledge")
 
 
-def _in_scope(turns: list[ChatTurn], model: str | None) -> bool:
+def _in_scope(turns: list[ChatTurn]) -> bool:
     try:
-        verdict = llm.parse(SCOPE_PROMPT, "\n".join(f"{t.role}: {t.content}" for t in turns[-4:]), Scope, model)
+        verdict = llm.parse(SCOPE_PROMPT, "\n".join(f"{t.role}: {t.content}" for t in turns[-4:]), Scope)
     except Exception:
         return True
     return verdict is None or verdict.in_scope

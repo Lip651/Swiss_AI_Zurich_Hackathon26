@@ -4,7 +4,6 @@ import type { components, paths } from './schema'
 type Schemas = components['schemas']
 
 export type Health = Schemas['Health']
-export type LlmModels = Schemas['LlmModels']
 export type ChatTurn = Schemas['ChatTurn']
 
 // ---- reinsurance deals (see docs/deals/SPEC.md)

@@ -7,7 +7,6 @@ import { Link } from 'react-router-dom'
 import { fetchRenewalTemplate, useCedents, useDealReference, useDealRules, useExtractSubmission, useRenewalCandidates } from '../api/dealHooks'
 import type { ContractIn, CountryCode, DealExtraction, DealFields, ExtractedContract, LineOfBusiness } from '../api/types'
 import { Button, Card, ErrorBox, inputClass, Pill } from '../components/ui'
-import { useSelectedModel } from '../model/context'
 import { useDealViewer } from './context'
 import { CURRENCIES, DECISION_LABEL, LINES, short, STATUS_STYLE, STRUCTURES } from './labels'
 
@@ -260,7 +259,6 @@ export default function SetupForm({ initial, onSave, saving, saveLabel = 'Save s
   const [extraction, setExtraction] = useState<DealExtraction | null>(null)
   const [copiedFrom, setCopiedFrom] = useState<number | null>(null)
   const { person } = useDealViewer()
-  const { model } = useSelectedModel()
   const extract = useExtractSubmission()
   const { data: cedents } = useCedents()
   const { data: rules } = useDealRules()
@@ -273,7 +271,7 @@ export default function SetupForm({ initial, onSave, saving, saveLabel = 'Save s
   const cedent = cedents?.find((c) => c.name === f.cedent.trim())
   const knownBroker = !f.broker || rules?.rules.gate?.known_brokers?.includes(f.broker)
 
-  const prefill = () => person && extract.mutate({ by: person.email, text: f.submission_text ?? '', model }, {
+  const prefill = () => person && extract.mutate({ by: person.email, text: f.submission_text ?? '' }, {
     onSuccess: (result) => {
       const { contracts: read, ...fields } = result.extracted
       const patch: Partial<DealFields> = {}

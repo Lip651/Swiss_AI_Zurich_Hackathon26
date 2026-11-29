@@ -26,27 +26,6 @@
         }
       }
     },
-    "/api/llm/models": {
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "List Llm Models",
-        "operationId": "list_llm_models",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LlmModels"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/deals/extract": {
       "post": {
         "tags": [
@@ -4588,17 +4567,6 @@
           "by": {
             "type": "string",
             "title": "By"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
           }
         },
         "type": "object",
@@ -4743,17 +4711,6 @@
             ],
             "title": "Deal Id",
             "description": "The deal on screen, if any"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
           }
         },
         "type": "object",
@@ -5889,17 +5846,6 @@
             "minLength": 20,
             "title": "Text",
             "description": "The broker email / slip text"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
           }
         },
         "type": "object",
@@ -7638,17 +7584,6 @@
               "question"
             ],
             "title": "Purpose"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
           }
         },
         "type": "object",
@@ -8392,7 +8327,6 @@
             "type": "string",
             "enum": [
               "azure",
-              "openai",
               "none"
             ],
             "title": "Llm Provider"
@@ -8614,46 +8548,6 @@
           "deals_embedded"
         ],
         "title": "KnowledgeSyncOut"
-      },
-      "LlmModels": {
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "azure",
-              "openai",
-              "none"
-            ],
-            "title": "Provider",
-            "description": "Main provider (Apertus is listed in `models` when configured)"
-          },
-          "default_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Default Model"
-          },
-          "models": {
-            "items": {
-              "$ref": "#/components/schemas/ModelOption"
-            },
-            "type": "array",
-            "title": "Models",
-            "description": "Choices for the model picker ('heuristic' is always allowed too)"
-          }
-        },
-        "type": "object",
-        "required": [
-          "provider",
-          "default_model",
-          "models"
-        ],
-        "title": "LlmModels"
       },
       "MeetingSlotUpdate": {
         "properties": {
@@ -8905,35 +8799,6 @@
           "channel"
         ],
         "title": "MessagesRead"
-      },
-      "ModelOption": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "Send this as `model` in AI requests"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "azure",
-              "openai",
-              "apertus"
-            ],
-            "title": "Provider"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "provider"
-        ],
-        "title": "ModelOption"
       },
       "MonthRow": {
         "properties": {

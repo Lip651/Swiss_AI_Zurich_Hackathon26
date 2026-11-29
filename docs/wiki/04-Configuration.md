@@ -12,23 +12,34 @@ they're created, so after a change run `make down` then `make up-local` (or `mak
 |---|---|---|
 | `DATABASE_URL` | local Postgres | Shared Supabase: the **Session pooler** URI. `postgres://` and `postgresql://` are both accepted. `make up-local` overrides it with the local database |
 
-## LLM providers
+## AI (Azure OpenAI)
 
-The app uses **Azure OpenAI** if configured, else **OpenAI**, else no AI (the AI features are then
-unavailable and the briefing is rule-based).
+Every AI feature runs on **Azure OpenAI in your company's own tenant**, and nothing else: one chat
+deployment for the pre-fill, the triage briefing, the Deal Copilot and the message drafts, and one
+embedding deployment for renewal matching, similar deals, the Copilot's search and the pricing link.
+Without these settings the app runs without AI (no pre-fill; the briefing, Copilot answers and drafts
+are rule-based; searches match words).
 
 | Variable | Default | Notes |
 |---|---|---|
-| `OPENAI_API_KEY` | – | Secret. Enables the AI features and embeddings |
-| `OPENAI_CHAT_MODEL` | – | Default chat model. If empty, the first entry of `LLM_MODEL_CHOICES` is used |
-| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Embeddings are requested at 1,536 dimensions to match the database column |
-| `LLM_MODEL_CHOICES` | – | Comma-separated models shown in the picker, e.g. `gpt-5.4-mini,gpt-5.5,gpt-6-sol,gpt-4.1-mini`. If empty, the picker lists every chat model your key can use |
+| `AZURE_OPENAI_ENDPOINT` | – | e.g. `https://<resource>.openai.azure.com` |
+| `AZURE_OPENAI_API_KEY` | – | Secret |
+| `AZURE_OPENAI_API_VERSION` | `2024-10-21` | Must support structured outputs (`2024-08-01-preview` or later) |
+| `AZURE_OPENAI_CHAT_DEPLOYMENT` | – | The deployment **name** of the chat model (e.g. a GPT-4.1 or GPT-4o deployment) |
+| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | – | The deployment name of `text-embedding-3-small` (or `-large`). The app always asks for 1,536 dimensions, the size of the database columns |
 | `LLM_TEMPERATURE` | – (model default) | Leave empty; some reasoning models reject other values |
-| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` | – | Switch to Azure OpenAI (e.g. your company's own tenant, for real deal data) |
-| `AZURE_OPENAI_API_VERSION` | `2024-10-21` | |
-| `AZURE_OPENAI_CHAT_DEPLOYMENT`, `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | – | Azure uses deployment names instead of model ids |
-| `APERTUS_API_KEY` | – | Optional: adds Swisscom's Apertus 1.5 70B to the picker. Keys from https://keymaker.ai-weeks.ch/ |
-| `APERTUS_BASE_URL`, `APERTUS_MODEL` | hackathon product | Only change if Swisscom gives you different values |
+
+### What to ask IT for
+
+1. An **Azure OpenAI** (Azure AI Foundry) resource in the company tenant, in a region approved for
+   confidential data (e.g. Switzerland North), with data kept in that region (a *Standard* or
+   *Data Zone* deployment, not *Global*).
+2. Two deployments on it:
+   - a **chat model** that supports structured outputs, e.g. `gpt-4.1` or `gpt-4o` (`-mini` is enough to start);
+   - **`text-embedding-3-small`**.
+3. Their **endpoint**, an **API key**, and the two **deployment names**.
+4. Network access from where the backend runs (if the resource is private, the backend must be inside
+   the company network).
 
 ## Other
 

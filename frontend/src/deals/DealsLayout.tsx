@@ -6,7 +6,6 @@ import { useDealPeople, useDeals, useMeetings } from '../api/dealHooks'
 import { usePricings } from '../api/pricingHooks'
 import { useChannels } from '../api/teamHooks'
 import type { DealRole } from '../api/types'
-import ModelPicker from '../components/ModelPicker'
 import { Avatar } from '../components/people'
 import { Pill } from '../components/ui'
 import { useDealViewer } from './context'
@@ -169,7 +168,6 @@ export default function DealsLayout() {
           <span className="font-semibold md:hidden">Deal Triage</span>
           <span className="hidden text-xs text-muted md:inline">Synthetic data only</span>
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden md:contents"><ModelPicker /></span>
             <button type="button" onClick={() => copilot.setOpen(!copilot.open)} aria-label="Deal Copilot" title="Deal Copilot (⌘K)"
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-ai to-accent px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110 sm:px-3.5">
               <Sparkles size={14} /><span className="hidden sm:inline">Copilot</span>

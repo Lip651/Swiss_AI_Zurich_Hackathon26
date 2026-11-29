@@ -37,7 +37,7 @@ make test         # backend pytest + frontend lint and build
 | `test_pricing.py` | Pricing steps and access, due dates in working days, types and durations, priority and boosts, actuary ranking, scope (layers, merge, split), dashboard |
 | `test_deal_ai.py` | Unified wording, renewal and cedent matching, citation filtering, rule-based briefing, guideline documents |
 | `test_team.py` | Message channels, membership and deal visibility, underwriter and assistant workload |
-| `test_llm.py` | Model choice, default model, validation, Apertus routing |
+| `test_llm.py` | Azure-only configuration, fallbacks, embedding size |
 | `test_contract.py` | `contracts/openapi.json` is up to date |
 
 ## Database changes

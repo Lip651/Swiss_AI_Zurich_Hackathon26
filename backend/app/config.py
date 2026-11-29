@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LlmProvider = Literal["azure", "openai", "none"]
+LlmProvider = Literal["azure", "none"]
 
 
 class Settings(BaseSettings):
@@ -18,28 +18,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"  # comma-separated exact origins
     cors_origin_regex: str | None = None  # e.g. https://.*\.vercel\.app for every Vercel preview URL
 
-    # LLM provider: Azure OpenAI wins if configured, otherwise OpenAI, otherwise heuristic mode.
-    openai_api_key: str | None = None
-    openai_chat_model: str | None = None
-    openai_embedding_model: str = "text-embedding-3-small"
-
+    # AI: Azure OpenAI in the company's own tenant, and nothing else. Without the endpoint and key
+    # (or without a deployment) the AI features fall back to their rule-based versions.
     azure_openai_endpoint: str | None = None
     azure_openai_api_key: str | None = None
     azure_openai_api_version: str = "2024-10-21"
     azure_openai_chat_deployment: str | None = None
     azure_openai_embedding_deployment: str | None = None
-
-    # Apertus (Swiss open LLM) on Swisscom, an extra OpenAI-compatible provider offered next
-    # to the main one. Only the key is required. Default URL is the Swiss {ai} Weeks hackathon
-    # product (key from https://keymaker.ai-weeks.ch/); the public product uses
-    # .../products/swiss-ai-platform/apertus-1.5-70b/v1 instead.
-    apertus_api_key: str | None = None
-    apertus_base_url: str = "https://api.swisscom.com/products/swiss-ai-weeks/apertus-1.5-70b/v1"
-    apertus_model: str = "swiss-ai/Apertus-v1.5-70B"
-
-    # Models offered in the UI's model picker (comma-separated ids / Azure deployments).
-    # Unset = every chat model the OpenAI key can use (a long list).
-    llm_model_choices: str | None = None
 
     # Unset = provider default (some reasoning models only accept the default).
     llm_temperature: float | None = None
@@ -64,36 +49,16 @@ class Settings(BaseSettings):
 
     @property
     def llm_provider(self) -> LlmProvider:
-        if self.azure_openai_endpoint and self.azure_openai_api_key:
-            return "azure"
-        if self.openai_api_key:
-            return "openai"
-        return "none"
-
-    @property
-    def model_choices(self) -> list[str]:
-        if self.llm_provider == "none" or not self.llm_model_choices:
-            return []
-        return [m.strip() for m in self.llm_model_choices.split(",") if m.strip()]
+        return "azure" if self.azure_openai_endpoint and self.azure_openai_api_key else "none"
 
     @property
     def chat_model(self) -> str | None:
-        """Default model id (OpenAI) or deployment name (Azure) for chat calls:
-        the configured one, else the first model in LLM_MODEL_CHOICES."""
-        configured = {
-            "azure": self.azure_openai_chat_deployment,
-            "openai": self.openai_chat_model,
-            "none": None,
-        }[self.llm_provider]
-        return configured or next(iter(self.model_choices), None)
+        """The Azure chat deployment every AI feature uses (None = rule-based fallbacks)."""
+        return self.azure_openai_chat_deployment if self.llm_provider == "azure" else None
 
     @property
     def embedding_model(self) -> str | None:
-        return {
-            "azure": self.azure_openai_embedding_deployment,
-            "openai": self.openai_embedding_model,
-            "none": None,
-        }[self.llm_provider] or None
+        return self.azure_openai_embedding_deployment if self.llm_provider == "azure" else None
 
     @property
     def llm_configured(self) -> bool:

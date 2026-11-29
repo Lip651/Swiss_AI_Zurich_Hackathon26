@@ -5,8 +5,7 @@ until they are **ready for pricing**. The agreed requirements are in
 [docs/deals/SPEC.md](../deals/SPEC.md); this page is the guide to using it.
 
 All people, cedents, brokers, guidelines and deals are **synthetic**. The AI features send deal text
-to the configured model (OpenAI by default), so use real deal data only with a provider your company
-has approved (for example Azure OpenAI in your own tenant, see [Configuration](04-Configuration.md)).
+only to Azure OpenAI in your company's own tenant (see [Configuration](04-Configuration.md)).
 
 ![The CUO's triage queue](../images/deals/queue.png)
 

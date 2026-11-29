@@ -12,7 +12,6 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deals import get_deal, get_person, outs
-from app.api.deps import validate_model
 from app.db import SessionLocal, get_db
 from app.deals import access, ai, knowledge, service
 from app.deals.schemas import (
@@ -44,15 +43,14 @@ def extract_submission(body: DealExtractRequest, db: Session = Depends(get_db)) 
     person = get_person(db, body.by)
     if person.role not in ("assistant", "underwriter", "admin"):
         raise HTTPException(status_code=403, detail="Only assistants, underwriters and the admin do submission setups")
-    model = llm.resolve_model(validate_model(body.model))
     rules, _ = service.load_rules(db)
     try:
-        extracted, notes = ai.extract(db, body.text, rules, model)
+        extracted, notes = ai.extract(db, body.text, rules)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"The AI model failed: {str(exc)[:200]}") from exc
     if extracted is None:
         raise HTTPException(status_code=503, detail="No AI model is configured: fill in the setup by hand")
-    return DealExtraction(extracted=extracted, filled=ai.filled_fields(extracted), notes=notes, model=llm.model_name(model))
+    return DealExtraction(extracted=extracted, filled=ai.filled_fields(extracted), notes=notes, model=llm.model_name())
 
 
 @router.get("/renewal-candidates", response_model=list[RenewalCandidate])
@@ -111,7 +109,7 @@ def draft_briefing(deal_id: uuid.UUID, body: DealAiRequest, db: Session = Depend
         raise HTTPException(status_code=409, detail="Briefings are drafted for deals waiting for triage")
     if not (person.role in ("cuo", "admin") or access.owns(person, deal)):
         raise HTTPException(status_code=403, detail="Only the CUO, the admin or the deal's underwriter can draft the briefing")
-    result = ai.briefing(db, deal, person, llm.resolve_model(validate_model(body.model)))
+    result = ai.briefing(db, deal, person)
     deal.briefing, deal.briefing_at, deal.briefing_model = result.model_dump(mode="json"), result.generated_at, result.model
     deal.add_activity(person.email, "triage briefing drafted", f"Model: {result.model}")
     db.commit()
@@ -126,8 +124,6 @@ def draft_briefing(deal_id: uuid.UUID, body: DealAiRequest, db: Session = Depend
 )
 def stream_deal_copilot(body: DealCopilotRequest) -> StreamingResponse:
     """Deal Copilot: answers from the underwriting guidelines and the deals the asker may see."""
-    model = llm.resolve_model(validate_model(body.model))
-
     def events():
         def send(event: DealCopilotEvent) -> str:
             return f"data: {event.model_dump_json()}\n\n"
@@ -139,24 +135,24 @@ def stream_deal_copilot(body: DealCopilotRequest) -> StreamingResponse:
             except HTTPException as exc:
                 yield send(DealCopilotEvent(type="error", text=str(exc.detail)))
                 return
-            g = ai.ground(db, person, body.messages, deal, model)
+            g = ai.ground(db, person, body.messages, deal)
             yield send(DealCopilotEvent(type="sources", sources=g.sources, grounding=g.grounding))
             if g.grounding == "off_topic":
                 yield send(DealCopilotEvent(type="token", text=ai.OFF_TOPIC_REPLY))
-                yield send(DealCopilotEvent(type="done", model=llm.model_name(model), grounding=g.grounding))
+                yield send(DealCopilotEvent(type="done", model=llm.model_name(), grounding=g.grounding))
                 return
             turns = [t.model_dump() for t in body.messages[-10:]]
             turns[-1]["content"] = ai.user_message(body.messages[-1].content, g)
             try:
-                tokens = llm.stream_chat(ai.COPILOT_PROMPT, turns, model)
+                tokens = llm.stream_chat(ai.COPILOT_PROMPT, turns)
                 if tokens is None:
                     yield send(DealCopilotEvent(type="token", text=ai.fallback_answer(g)))
                 else:
                     for token in tokens:
                         yield send(DealCopilotEvent(type="token", text=token))
-                yield send(DealCopilotEvent(type="done", model=llm.model_name(model), grounding=g.grounding))
+                yield send(DealCopilotEvent(type="done", model=llm.model_name(), grounding=g.grounding))
             except Exception as exc:
-                yield send(DealCopilotEvent(type="error", text=f"{model} failed: {str(exc)[:300]}"))
+                yield send(DealCopilotEvent(type="error", text=f"{llm.model_name()} failed: {str(exc)[:300]}"))
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

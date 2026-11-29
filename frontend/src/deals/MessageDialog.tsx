@@ -7,7 +7,6 @@ import { useDealPeople } from '../api/dealHooks'
 import { useDraftMessage, useSendMessage } from '../api/teamHooks'
 import type { DealDetail } from '../api/types'
 import { Button, ErrorBox, Field, inputClass } from '../components/ui'
-import { useSelectedModel } from '../model/context'
 import { useDealViewer } from './context'
 import { DEAL_ROLE_LABEL } from './labels'
 
@@ -18,7 +17,6 @@ const OFFICES = ['CH', 'DE', 'FR', 'GB', 'US'] as const
 export default function MessageDialog({ deal, onClose }: { deal: DealDetail; onClose: () => void }) {
   const { person } = useDealViewer()
   const { data: people } = useDealPeople()
-  const { model } = useSelectedModel()
   const draft = useDraftMessage()
   const send = useSendMessage()
   const navigate = useNavigate()
@@ -87,7 +85,7 @@ export default function MessageDialog({ deal, onClose }: { deal: DealDetail; onC
         <ErrorBox error={draft.error ?? send.error} />
         <div className="flex flex-wrap justify-between gap-2">
           <Button variant="ai" icon={<Sparkles size={14} />} disabled={!target || draft.isPending}
-            onClick={() => draft.mutate({ by: person.email, deal_id: deal.id, to: target, purpose, model }, { onSuccess: (d) => setText(d.body) })}>
+            onClick={() => draft.mutate({ by: person.email, deal_id: deal.id, to: target, purpose }, { onSuccess: (d) => setText(d.body) })}>
             {draft.isPending ? 'Drafting…' : 'Draft with AI'}
           </Button>
           <div className="flex gap-2">

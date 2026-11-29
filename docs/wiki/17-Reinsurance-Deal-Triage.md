@@ -60,7 +60,9 @@ through **referral** (CUO or underwriter) to the **offer** (quote, FOTs, write, 
    click **Pre-fill with AI**: the form fills in, and every value the AI set is marked **AI · check**
    until you touch it. Type a cedent and deal name you've seen before (e.g. *Lago Assicurazioni*,
    *Property Cat XL*): **"We have seen this programme before"** offers last year's deal; **Copy from
-   it** takes every field, with the dates rolled forward a year. Pick the underwriter and create.
+   it** takes every field, with the dates rolled forward a year. Pick the underwriter and create. Under **Contracts**, the
+   layers are grouped by structure: all layers of a structure are one contract (e.g. a Cat XL with
+   three layers), priced together, with its terms entered once.
 
    ![AI pre-fill](../images/deals/new-deal-prefill.png)
 

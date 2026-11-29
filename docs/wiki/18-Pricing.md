@@ -1,7 +1,8 @@
 # 18 · Pricing
 
 After triage, every contract of a deal that is **Triage completed · Ready for pricing** is priced by
-the pricing team. The app keeps everyone in sync: who prices what, where each pricing stands, and
+the pricing team. A contract is **all the layers of one structure** (a Cat XL with three layers is one
+contract): its layers are always priced together, in one pricing ("Cat XL · layers 1-3"). The app keeps everyone in sync: who prices what, where each pricing stands, and
 when it is ready. It records no figures (the results stay in the actuaries' workbooks for now). The
 agreed requirements are in [docs/pricing/SPEC.md](../pricing/SPEC.md); this page is the guide.
 
@@ -14,6 +15,13 @@ All actuaries, deals and the pricing history are **synthetic**.
 Pricing comes with the deal module: `make up-local`, then `make seed-deals` once (it also creates 3
 years of simulated pricing history). Open **Pricing** in the sidebar, and use the persona button
 to act as an actuary (the group "Pricing actuaries").
+
+## The pricing list
+
+One table of every pricing, filtered by **status**: **All open**, **To assign**, **Repricing** (when
+there are some), **Assigned**, **In progress**, **Completed** and **All**, each with its count.
+Actuaries can narrow it to **My pricings** (as first actuary) or **My reviews**. The pricing lead
+starts on "To assign", everybody else on "All open".
 
 ## Who does what
 
@@ -49,19 +57,31 @@ flowchart LR
 
 Not every pricing is one contract:
 
-- **Multi-line contracts**: in the setup, a contract can list several lines of business ("multi-line
-  contract?" under each contract). The gate keeps using the deal's line.
+- **Layers**: always together. The layers of a structure are one contract and one pricing, with the
+  contract's terms (commission, reinstatements, deviations) entered once in the setup.
+- **Multi-line contracts**: in the setup, a layer can list several lines of business ("multi-line
+  contract?"). The gate keeps using the deal's line.
 - **Merge** (bundle): the **first actuary** can price several of *their* pricings of the same deal
-  together, e.g. contracts that share a structure. One pricing then covers all of them
-  ("layers 1 + 2 (bundle)").
+  together, e.g. a quota share and its Cat XL ("QS + Cat XL (bundle)").
 - **Split**: the first actuary can price a contract in **parts with free names** ("Motor TPL", "Motor
-  own damage"). A multi-line contract is naturally split by line, and each part can name the lines it
-  covers ("Casualty part"). Every part keeps the type and the people; the type can change per part.
+  own damage"); every part covers all the layers. A multi-line contract is naturally split by line, and
+  each part can name the lines it covers ("Casualty part"). Every part keeps the type and the people;
+  the type can change per part.
 - Only **before the hand-over**; recorded in the pricing's history.
 - A contract is **priced** when every pricing covering it is completed; the deal page shows, per
   contract, the pricings covering it. "Deal fully priced" comes when all are done.
 
 ![Splitting a multi-line contract](../images/pricing/scope.png)
+
+## Contract chat
+
+Every contract has a small **chat**, on the deal page and on the pricing's page: the underwriter and the
+actuaries ask and answer questions about the contract there (a bundle shows one tab per contract).
+**Every message notifies the deal's underwriter and the contract's first actuary** (not the author):
+the 🔔 inbox refreshes every 10 seconds, and a new notification pops up at the bottom right. Click
+**Desktop alerts** in the inbox to also get a system notification while the app is in the background.
+
+![A contract chat on a bundled pricing](../images/pricing/chat.png)
 
 ## Dates and priority
 
@@ -98,7 +118,7 @@ contains the chosen first actuary. The suggested type: new business in-depth, ot
 
 ## Earlier pricings of a contract
 
-Found in three steps: the **renewal link**, then the same **cedent + programme name** and layer, then
+Found in three steps: the **renewal link**, then the same **cedent + programme name** and structure, then
 **by meaning** (embeddings) for renamed programmes. All in the unified wording ("Excess of Loss" →
 XL, "Surplus" → Spls, …).
 

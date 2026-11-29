@@ -87,10 +87,12 @@ function ContractLines({ value, dealLine, onChange }: { value: LineOfBusiness[];
   )
 }
 
-function ContractRow({ c, dealLine, onChange, onRemove }: { c: ContractIn; dealLine?: LineOfBusiness | null; onChange: (c: ContractIn) => void; onRemove: () => void }) {
-  const { data: reference } = useDealReference()
+type Terms = Pick<ContractIn, 'commission_pct' | 'profit_commission_pct' | 'unlimited_reinstatements' | 'deviations'>
+const cell = 'rounded-md border border-line bg-surface px-2 py-1 text-sm focus:border-accent focus:outline-none'
+
+/** One layer of a contract: its amounts, currency, share and lines. The terms belong to the contract. */
+function LayerRow({ c, dealLine, onChange, onRemove }: { c: ContractIn; dealLine?: LineOfBusiness | null; onChange: (c: ContractIn) => void; onRemove: () => void }) {
   const set = <K extends keyof ContractIn>(key: K, value: ContractIn[K]) => onChange({ ...c, [key]: value })
-  const cell = 'rounded-md border border-line bg-surface px-2 py-1 text-sm focus:border-accent focus:outline-none'
   const amount = (key: 'limit_amount' | 'retention_amount' | 'premium_amount', label: string) => (
     <label className="flex flex-col gap-0.5 text-[11px] text-muted">
       {label}
@@ -99,17 +101,11 @@ function ContractRow({ c, dealLine, onChange, onRemove }: { c: ContractIn; dealL
     </label>
   )
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas/50 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
       <div className="flex flex-wrap items-start gap-3">
         <label className="flex flex-col gap-0.5 text-[11px] text-muted">
           Layer
           <input type="number" min={1} value={c.layer ?? 1} onChange={(e) => set('layer', Number(e.target.value))} className={`${cell} w-16`} />
-        </label>
-        <label className="flex flex-col gap-0.5 text-[11px] text-muted">
-          Structure
-          <select value={c.structure} onChange={(e) => set('structure', e.target.value as ContractIn['structure'])} className={cell}>
-            {STRUCTURES.map((s) => <option key={s} value={s}>{reference?.structure_labels[s] ?? s}</option>)}
-          </select>
         </label>
         <label className="flex flex-col gap-0.5 text-[11px] text-muted">
           Currency
@@ -126,27 +122,69 @@ function ContractRow({ c, dealLine, onChange, onRemove }: { c: ContractIn; dealL
         </label>
         <button type="button" onClick={onRemove} aria-label={`Remove layer ${c.layer}`} className="ml-auto rounded-md p-1.5 text-muted hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
       </div>
+      <ContractLines value={c.lines ?? []} dealLine={dealLine} onChange={(v) => set('lines', v)} />
+    </div>
+  )
+}
+
+/** A contract = all layers of one structure. They go through the whole flow together (one pricing) and
+ *  share the contract's terms, entered once here. */
+function ContractGroup({ structure, layers, taken, dealLine, onStructure, onTerms, onLayer, onAddLayer, onRemoveLayer, onRemove }: {
+  structure: ContractIn['structure']; layers: ContractIn[]; taken: ContractIn['structure'][]; dealLine?: LineOfBusiness | null
+  onStructure: (s: ContractIn['structure']) => void; onTerms: (t: Partial<Terms>) => void; onLayer: (i: number, c: ContractIn) => void
+  onAddLayer: () => void; onRemoveLayer: (i: number) => void; onRemove: () => void
+}) {
+  const { data: reference } = useDealReference()
+  const t = layers[0]  // the terms, the same on every layer
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-canvas/50 p-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-0.5 text-[11px] text-muted">
+          Structure
+          <select value={structure} onChange={(e) => onStructure(e.target.value as ContractIn['structure'])} className={`${cell} font-medium text-ink`}>
+            {STRUCTURES.map((s) => <option key={s} value={s} disabled={s !== structure && taken.includes(s)}>{reference?.structure_labels[s] ?? s}</option>)}
+          </select>
+        </label>
+        <span className="pb-1.5 text-xs text-muted">{layers.length} layer{layers.length > 1 ? 's' : ''}, priced together</span>
+        <Button type="button" variant="ghost" icon={<Plus size={14} />} className="ml-auto py-1 text-xs" onClick={onAddLayer}>Add layer</Button>
+        <button type="button" onClick={onRemove} aria-label={`Remove the ${structure} contract`} className="rounded-md p-1.5 text-muted hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+      </div>
+      <div className="flex flex-wrap items-end gap-3 border-b border-line pb-3">
+        <span className="w-full text-[11px] font-semibold tracking-wider text-muted uppercase">Terms (every layer)</span>
+        <label className="flex flex-col gap-0.5 text-[11px] text-muted">
           Commission %
-          <input type="number" min={0} max={100} step="any" value={c.commission_pct ?? ''} onChange={(e) => set('commission_pct', numberOrNull(e.target.value))} className={`${cell} w-20`} />
+          <input type="number" min={0} max={100} step="any" value={t.commission_pct ?? ''} onChange={(e) => onTerms({ commission_pct: numberOrNull(e.target.value) })} className={`${cell} w-20`} />
         </label>
         <label className="flex flex-col gap-0.5 text-[11px] text-muted">
           Profit comm. %
-          <input type="number" min={0} max={100} step="any" value={c.profit_commission_pct ?? ''} onChange={(e) => set('profit_commission_pct', numberOrNull(e.target.value))} className={`${cell} w-20`} />
+          <input type="number" min={0} max={100} step="any" value={t.profit_commission_pct ?? ''} onChange={(e) => onTerms({ profit_commission_pct: numberOrNull(e.target.value) })} className={`${cell} w-20`} />
         </label>
         <label className="flex items-center gap-1.5 pb-1.5 text-xs">
-          <input type="checkbox" checked={c.unlimited_reinstatements ?? false} onChange={(e) => set('unlimited_reinstatements', e.target.checked)} className="accent-[var(--color-accent)]" />
+          <input type="checkbox" checked={t.unlimited_reinstatements ?? false} onChange={(e) => onTerms({ unlimited_reinstatements: e.target.checked })} className="accent-[var(--color-accent)]" />
           Unlimited reinstatements
         </label>
         <label className="flex min-w-60 flex-1 flex-col gap-0.5 text-[11px] text-muted">
           Deviations from guidelines
-          <input value={c.deviations ?? ''} onChange={(e) => set('deviations', e.target.value || null)} placeholder="None" className={cell} />
+          <input value={t.deviations ?? ''} onChange={(e) => onTerms({ deviations: e.target.value || null })} placeholder="None" className={cell} />
         </label>
       </div>
-      <ContractLines value={c.lines ?? []} dealLine={dealLine} onChange={(v) => set('lines', v)} />
+      {layers.map((c, i) => (
+        <LayerRow key={i} c={c} dealLine={dealLine} onChange={(next) => onLayer(i, next)} onRemove={() => onRemoveLayer(i)} />
+      ))}
     </div>
   )
+}
+
+/** The contracts: layers grouped by structure (first appearance order), with their index in the flat list. */
+function groupContracts(contracts: ContractIn[]): { structure: ContractIn['structure']; items: { c: ContractIn; i: number }[] }[] {
+  const groups: { structure: ContractIn['structure']; items: { c: ContractIn; i: number }[] }[] = []
+  contracts.forEach((c, i) => {
+    const g = groups.find((x) => x.structure === c.structure)
+    if (g) g.items.push({ c, i })
+    else groups.push({ structure: c.structure, items: [{ c, i }] })
+  })
+  for (const g of groups) g.items.sort((a, b) => (a.c.layer ?? 1) - (b.c.layer ?? 1))
+  return groups
 }
 
 function useDebounced<T>(value: T, ms = 400): T {
@@ -231,6 +269,7 @@ export default function SetupForm({ initial, onSave, saving, saveLabel = 'Save s
     setAi((prev) => { const next = new Set(prev); next.delete(key); return next })
   }
   const contracts = f.contracts ?? []
+  const groups = groupContracts(contracts)
   const cedent = cedents?.find((c) => c.name === f.cedent.trim())
   const knownBroker = !f.broker || rules?.rules.gate?.known_brokers?.includes(f.broker)
 
@@ -352,16 +391,30 @@ export default function SetupForm({ initial, onSave, saving, saveLabel = 'Save s
         </div>
       </Card>
 
-      <Card title={<>Contracts ({contracts.length}){ai.has('contracts') && <AiTag />}</>}
+      <Card title={<>Contracts ({groups.length}){contracts.length > groups.length && <span className="font-normal text-muted"> · {contracts.length} layers</span>}{ai.has('contracts') && <AiTag />}</>}
         actions={<Button type="button" variant="secondary" icon={<Plus size={14} />} className="py-1 text-xs"
-          onClick={() => set('contracts', [...contracts, newContract((contracts.at(-1)?.layer ?? 0) + 1, contracts.at(-1)?.currency)])}>Add contract</Button>}>
+          onClick={() => set('contracts', [...contracts, { ...newContract(1, contracts.at(-1)?.currency), structure: STRUCTURES.find((s) => !groups.some((g) => g.structure === s)) ?? 'xl_cat' }])}>Add contract</Button>}>
         {contracts.length === 0 ? <p className="text-sm text-muted">No contracts yet. A deal needs at least one before it can go through the gate.</p> : (
           <div className="flex flex-col gap-3">
-            {contracts.map((c, i) => (
-              <ContractRow key={i} c={c} dealLine={f.line_of_business}
-                onChange={(next) => set('contracts', contracts.map((x, j) => (j === i ? next : x)))}
-                onRemove={() => set('contracts', contracts.filter((_, j) => j !== i))} />
-            ))}
+            <p className="text-xs text-muted">All layers of the same structure are one contract: they are priced, referred and offered together, and share the contract's terms.</p>
+            {groups.map((g) => {
+              const mine = new Set(g.items.map((x) => x.i))
+              const update = (fn: (c: ContractIn) => ContractIn) => set('contracts', contracts.map((x, j) => (mine.has(j) ? fn(x) : x)))
+              return (
+                <ContractGroup key={g.structure} structure={g.structure} layers={g.items.map((x) => x.c)} taken={groups.map((x) => x.structure)} dealLine={f.line_of_business}
+                  onStructure={(structure) => update((c) => ({ ...c, structure }))}
+                  onTerms={(terms) => update((c) => ({ ...c, ...terms }))}
+                  onLayer={(k, next) => set('contracts', contracts.map((x, j) => (j === g.items[k].i ? next : x)))}
+                  onAddLayer={() => {
+                    const top = g.items.at(-1)!.c
+                    set('contracts', [...contracts, { ...newContract((top.layer ?? 1) + 1, top.currency), structure: g.structure, share_pct: top.share_pct,
+                      commission_pct: top.commission_pct, profit_commission_pct: top.profit_commission_pct, unlimited_reinstatements: top.unlimited_reinstatements,
+                      deviations: top.deviations, lines: top.lines }])
+                  }}
+                  onRemoveLayer={(k) => set('contracts', contracts.filter((_, j) => j !== g.items[k].i))}
+                  onRemove={() => set('contracts', contracts.filter((_, j) => !mine.has(j)))} />
+              )
+            })}
           </div>
         )}
       </Card>

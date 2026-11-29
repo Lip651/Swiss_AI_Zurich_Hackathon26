@@ -2156,6 +2156,143 @@
         }
       }
     },
+    "/api/deals/{deal_id}/chat": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Get Chat",
+        "operationId": "get_chat",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Deal Id"
+            }
+          },
+          {
+            "name": "as_user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "As User"
+            }
+          },
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "quota_share",
+                    "surplus",
+                    "xl_per_risk",
+                    "xl_cat",
+                    "stop_loss"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One contract; all when empty",
+              "title": "Structure"
+            },
+            "description": "One contract; all when empty"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageOut"
+                  },
+                  "title": "Response Get Chat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Post Chat",
+        "description": "Anyone who may see the deal can write. Notifies the deal's underwriter and the contract's first actuary.",
+        "operationId": "post_chat",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageOut"
+                  },
+                  "title": "Response Post Chat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/deals/reference": {
       "get": {
         "tags": [
@@ -3762,9 +3899,38 @@
                 "all"
               ],
               "type": "string",
+              "description": "Whose: all, mine (first actuary), review (reviewer), queue (to assign or repricing)",
               "default": "all",
               "title": "View"
-            }
+            },
+            "description": "Whose: all, mine (first actuary), review (reviewer), queue (to assign or repricing)"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "any",
+                    "to_assign",
+                    "repricing",
+                    "assigned",
+                    "in_progress",
+                    "completed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One status, 'open' (not completed) or 'any'. Default: open, or any with include_completed",
+              "title": "Status"
+            },
+            "description": "One status, 'open' (not completed) or 'any'. Default: open, or any with include_completed"
           },
           {
             "name": "deal_id",
@@ -5590,6 +5756,99 @@
           "message_count"
         ],
         "title": "ChannelOut"
+      },
+      "ChatMessageIn": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By",
+            "description": "Email of the person writing"
+          },
+          "structure": {
+            "type": "string",
+            "enum": [
+              "quota_share",
+              "surplus",
+              "xl_per_risk",
+              "xl_cat",
+              "stop_loss"
+            ],
+            "title": "Structure",
+            "description": "The contract: all layers of this structure"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "structure",
+          "body"
+        ],
+        "title": "ChatMessageIn"
+      },
+      "ChatMessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "structure": {
+            "type": "string",
+            "enum": [
+              "quota_share",
+              "surplus",
+              "xl_per_risk",
+              "xl_cat",
+              "stop_loss"
+            ],
+            "title": "Structure"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "description": "The author's name (the email when unknown)",
+            "default": ""
+          },
+          "author_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Role"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "structure",
+          "author",
+          "body",
+          "created_at"
+        ],
+        "title": "ChatMessageOut"
       },
       "ChatTurn": {
         "properties": {
@@ -11706,7 +11965,9 @@
               "deal_priced",
               "pricing_lead",
               "referral",
-              "repricing"
+              "repricing",
+              "offer",
+              "chat"
             ],
             "title": "Kind"
           },
@@ -12451,13 +12712,13 @@
             },
             "type": "array",
             "title": "Scope",
-            "description": "The contracts this pricing covers (empty for archive rows)",
+            "description": "The layers this pricing covers (empty for archive rows)",
             "default": []
           },
           "scope_label": {
             "type": "string",
             "title": "Scope Label",
-            "description": "e.g. 'layer 1 \u00b7 Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'",
+            "description": "e.g. 'Cat XL \u00b7 layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL \u00b7 layers 1-2)'",
             "default": ""
           },
           "underwriting_year": {
@@ -13344,13 +13605,13 @@
             },
             "type": "array",
             "title": "Scope",
-            "description": "The contracts this pricing covers (empty for archive rows)",
+            "description": "The layers this pricing covers (empty for archive rows)",
             "default": []
           },
           "scope_label": {
             "type": "string",
             "title": "Scope Label",
-            "description": "e.g. 'layer 1 \u00b7 Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'",
+            "description": "e.g. 'Cat XL \u00b7 layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL \u00b7 layers 1-2)'",
             "default": ""
           },
           "underwriting_year": {
@@ -13637,6 +13898,15 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Pricings per status with the same filters (whose, search), whatever the status filter",
+            "default": {}
           }
         },
         "type": "object",
@@ -14666,7 +14936,7 @@
           "lines"
         ],
         "title": "ScopeItem",
-        "description": "One contract a pricing covers."
+        "description": "One layer a pricing covers (a contract is all the layers of a structure)."
       },
       "ServiceBrief": {
         "properties": {

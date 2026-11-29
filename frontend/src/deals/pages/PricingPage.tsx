@@ -10,6 +10,8 @@ import { duration, extraLines, formatDate, PRICING_TYPE_LABEL, short, STATUS_STY
 import { CandidateList, PreviousLink } from '../pricing/assist'
 import RepricingCard from '../pricing/RepricingCard'
 import ScopeCard from '../pricing/ScopeCard'
+import ContractChatCard from '../ContractChat'
+import { contractGroups, layersLabel } from '../contracts'
 import { ActuaryLanes, PricingStatusPill } from '../pricing/components'
 
 const TYPES: PricingType[] = ['roll_forward', 'standard', 'in_depth', 'summer_study']
@@ -172,7 +174,7 @@ export default function PricingPage() {
     <div className="flex flex-col gap-5">
       <Link to="/deals/pricing" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"><ArrowLeft size={14} />Pricing</Link>
       <PageHeader
-        title={<>{p.cedent} · {p.programme} · {p.part ?? (p.scope.length > 1 ? `layers ${p.scope.map((s) => s.layer).sort().join(' + ')}` : `layer ${p.layer}`)}</>}
+        title={<>{p.cedent} · {p.programme} · {p.part ?? contractGroups(p.scope).map((g) => `${STRUCTURE_LABEL_SHORT[g.structure]} ${layersLabel(g.layers.map((s) => s.layer))}`).join(' + ')}</>}
         subtitle={<>P-{p.number} · {p.scope_label}{extraLines(p) && ` · ${extraLines(p)}`} · UWY {p.underwriting_year} · {p.pricing_type ? PRICING_TYPE_LABEL[p.pricing_type] : `suggested ${p.suggested_type ? PRICING_TYPE_LABEL[p.suggested_type].toLowerCase() : ''}`}
           {p.deal_id && <> · <Link to={`/deals/${p.deal_id}`} className="text-accent hover:underline">deal</Link>{p.deal_status && ` (${STATUS_STYLE[p.deal_status as keyof typeof STATUS_STYLE]?.[1].toLowerCase() ?? p.deal_status})`}</>}</>}
         actions={<span className="flex items-center gap-2">{p.round > 1 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700 ring-1 ring-violet-200">Round {p.round}</span>}<PricingStatusPill pricing={p} /></span>}
@@ -190,10 +192,11 @@ export default function PricingPage() {
             <dl className="grid gap-x-8 md:grid-cols-2">
               <Field label="Cedent">{p.cedent}</Field>
               <Field label="Countries"><Countries codes={p.countries} /></Field>
-              <Field label={p.scope.length > 1 ? `Contracts (${p.scope.length})` : 'Contract'}>
-                {p.scope.length ? p.scope.map((s) => (
-                  <span key={s.contract_id} className="block">Layer {s.layer} · {STRUCTURE_LABEL_SHORT[s.structure]}{s.lines.length > 1 && ` · ${s.lines.join(' + ')}`}</span>
-                )) : <>Layer {p.layer} · {STRUCTURE_LABEL_SHORT[p.structure]}</>}
+              <Field label={contractGroups(p.scope).length > 1 ? `Contracts (${contractGroups(p.scope).length}, bundled)` : 'Contract'}>
+                {p.scope.length ? contractGroups(p.scope).map((g) => {
+                  const lines = [...new Set(g.layers.flatMap((s) => s.lines))]
+                  return <span key={g.structure} className="block">{STRUCTURE_LABEL_SHORT[g.structure]} · {layersLabel(g.layers.map((s) => s.layer))}{lines.length > 1 && ` · ${lines.join(' + ')}`}</span>
+                }) : <>Layer {p.layer} · {STRUCTURE_LABEL_SHORT[p.structure]}</>}
               </Field>
               {p.part && <Field label="Part">{p.part} <span className="text-muted">· {p.lines.join(' + ')}</span></Field>}
               <Field label="At our share">Premium EUR {short(p.premium_share_eur)} · limit EUR {short(p.limit_share_eur)}</Field>
@@ -201,6 +204,7 @@ export default function PricingPage() {
               <Field label="Underwriter"><PersonName email={p.underwriter} you={person.email} /></Field>
             </dl>
           </Card>
+          {p.deal_id && <ContractChatCard dealId={p.deal_id} contracts={p.scope} />}
           <HistoryCard p={p} />
           <Card title="History"><ActivityList activity={p.activity} /></Card>
         </div>

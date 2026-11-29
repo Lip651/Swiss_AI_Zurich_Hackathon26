@@ -2,7 +2,7 @@ import { Crown, Inbox, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePricingLead, usePricings, useRevokeLead, useTakeLead } from '../../api/pricingHooks'
-import type { PricingListParams, PricingView } from '../../api/types'
+import type { PricingListParams, PricingStatusFilter, PricingView } from '../../api/types'
 import { Button, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { Countries, Deadline, PriorityMeter } from '../components'
 import { useDealViewer } from '../context'
@@ -11,12 +11,21 @@ import { TeamLoadCard } from '../pricing/assist'
 import { ActuaryCell, PricingStatusPill } from '../pricing/components'
 
 type Sort = NonNullable<PricingListParams['sort']>
-type Tab = { view: PricingView; label: string; hint: string }
+type StatusTab = { status: PricingStatusFilter; label: string; hint: string }
 
-const QUEUE: Tab = { view: 'queue', label: 'To assign', hint: 'Contracts ready for pricing, and repricings asked at referral to prioritise, highest priority first.' }
-const MINE: Tab = { view: 'mine', label: 'My pricings', hint: 'Pricings where you are the first actuary.' }
-const REVIEW: Tab = { view: 'review', label: 'To review', hint: 'Pricings where you are the reviewing actuary. You can start once the first actuary hands over.' }
-const ALL: Tab = { view: 'all', label: 'All pricings', hint: 'Every open pricing.' }
+// One view of every pricing, filtered by status (and, for actuaries, by whose it is).
+const STATUS_TABS: StatusTab[] = [
+  { status: 'open', label: 'All open', hint: 'Every pricing not completed yet, highest priority first.' },
+  { status: 'to_assign', label: 'To assign', hint: 'Contracts ready for pricing: the pricing lead assigns the type and the actuaries.' },
+  { status: 'repricing', label: 'Repricing', hint: 'Asked again at referral or per the FOTs: the pricing lead re-prioritises and releases them.' },
+  { status: 'assigned', label: 'Assigned', hint: 'Assigned, the first actuary has not started yet.' },
+  { status: 'in_progress', label: 'In progress', hint: 'In preparation, handed over or in review.' },
+  { status: 'completed', label: 'Completed', hint: 'Priced: both actuaries done (roll-forwards: the first actuary). Latest first.' },
+  { status: 'any', label: 'All', hint: 'Every pricing, whatever its status.' },
+]
+const WHOSE: { view: PricingView; label: string }[] = [
+  { view: 'all', label: 'Everyone' }, { view: 'mine', label: 'My pricings (first actuary)' }, { view: 'review', label: 'My reviews' },
+]
 
 function LeadBar() {
   const { person, role } = useDealViewer()
@@ -45,54 +54,60 @@ function LeadBar() {
   )
 }
 
-function TabCount({ view, asUser }: { view: PricingView; asUser: string }) {
-  const { data } = usePricings({ as_user: asUser, view, limit: 1 })
-  if (data?.total === undefined) return null
-  return <span className={`ml-1.5 rounded-full px-1.5 text-[11px] tabular ${view !== 'all' && data.total ? 'bg-red-500 text-white' : 'bg-black/5'}`}>{data.total}</span>
-}
-
 export default function PricingQueuePage() {
   const { person, role } = useDealViewer()
   const navigate = useNavigate()
   const isLead = !!person?.is_pricing_lead
-  const tabs: Tab[] = role === 'actuary' ? [...(isLead ? [QUEUE] : []), MINE, REVIEW, ALL] : role === 'admin' ? [QUEUE, ALL] : [ALL]
-  const [picked, setView] = useState<PricingView | null>(null)  // null: the role's first tab (the lead's queue, else my pricings)
-  const view = picked && tabs.some((t) => t.view === picked) ? picked : tabs[0].view
+  const [picked, setStatus] = useState<PricingStatusFilter | null>(null)  // null: the lead's (and admin's) "To assign", else "All open"
+  const status: PricingStatusFilter = picked ?? (isLead || role === 'admin' ? 'to_assign' : 'open')
+  const [view, setView] = useState<PricingView>('all')
   const [sort, setSort] = useState<Sort>('priority_score')
   const [q, setQ] = useState('')
-  const [showDone, setShowDone] = useState(false)
+  const whose = role === 'actuary' ? view : 'all'
   const { data, isLoading, error } = usePricings(person && {
-    as_user: person.email, view, sort, q: q || undefined, include_completed: showDone, limit: 300,
+    as_user: person.email, view: whose, status, sort, q: q || undefined, limit: 300,
   })
+  const counts = data?.counts ?? {}
+  const tabs = STATUS_TABS.filter((t) => t.status !== 'repricing' || counts.repricing || status === 'repricing')
+  const hint = STATUS_TABS.find((t) => t.status === status)?.hint
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Pricing" subtitle={tabs.find((t) => t.view === view)?.hint ?? (role === 'underwriter' ? 'Pricings of the deals covering your countries.' : undefined)} />
+      <PageHeader title="Pricing" subtitle={role === 'underwriter' ? `Pricings of the deals covering your countries. ${hint ?? ''}` : hint} />
       <LeadBar />
       {(isLead || role === 'admin') && <TeamLoadCard />}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5 shadow-card">
-          {tabs.map((t) => (
-            <button key={t.view} type="button" onClick={() => setView(t.view)}
-              className={`rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition ${view === t.view ? 'bg-ink text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
-              {t.label}{person && <TabCount view={t.view} asUser={person.email} />}
-            </button>
-          ))}
+        <div role="tablist" aria-label="Status" className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-surface p-0.5 shadow-card">
+          {tabs.map((t) => {
+            const n = counts[t.status]
+            const alert = n > 0 && (t.status === 'repricing' || (t.status === 'to_assign' && (isLead || role === 'admin')))
+            return (
+              <button key={t.status} type="button" role="tab" aria-selected={status === t.status} onClick={() => setStatus(t.status)}
+                className={`rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition ${status === t.status ? 'bg-ink text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
+                {t.label}
+                {n !== undefined && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] tabular ${alert ? 'bg-red-500 text-white' : status === t.status ? 'bg-white/20' : 'bg-black/5'}`}>{n}</span>}
+              </button>
+            )
+          })}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {role === 'actuary' && (
+            <>
+              <label className="sr-only" htmlFor="pricing-whose">Whose pricings</label>
+              <select id="pricing-whose" value={view} onChange={(e) => setView(e.target.value as PricingView)} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm">
+                {WHOSE.map((w) => <option key={w.view} value={w.view}>{w.label}</option>)}
+              </select>
+            </>
+          )}
           <label className="relative" htmlFor="pricing-search">
             <span className="sr-only">Search</span>
             <Search size={15} className="pointer-events-none absolute top-2.5 left-2.5 text-muted" />
             <input id="pricing-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cedent or programme"
               className="w-56 rounded-lg border border-line bg-surface py-1.5 pr-3 pl-8 text-sm focus:border-accent focus:outline-none" />
           </label>
-          <label className="flex items-center gap-1.5 text-sm text-muted" htmlFor="pricing-done">
-            <input id="pricing-done" type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-[var(--color-accent)]" />
-            Show completed
-          </label>
           <label className="sr-only" htmlFor="pricing-sort">Sort</label>
           <select id="pricing-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm">
-            <option value="priority_score">Sort: priority</option>
+            <option value="priority_score">Sort: {status === 'completed' ? 'latest completed' : 'priority'}</option>
             <option value="due_date">Sort: pricing due date</option>
             <option value="number">Sort: newest</option>
           </select>
@@ -102,8 +117,8 @@ export default function PricingQueuePage() {
       <ErrorBox error={error} />
       {isLoading && <Loading />}
       {data && data.items.length === 0 && (
-        <EmptyState icon={<Inbox size={28} />} title={view === 'queue' ? 'Nothing to assign' : 'No pricings here'}>
-          Contracts arrive here when their deal's triage is completed.
+        <EmptyState icon={<Inbox size={28} />} title={status === 'to_assign' ? 'Nothing to assign' : 'No pricings here'}>
+          {whose !== 'all' ? 'Try "Everyone" to see the whole team\'s pricings.' : 'Contracts arrive here when their deal\'s triage is completed.'}
         </EmptyState>
       )}
       {data && data.items.length > 0 && (

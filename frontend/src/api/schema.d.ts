@@ -777,6 +777,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deals/{deal_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chat */
+        get: operations["get_chat"];
+        put?: never;
+        /**
+         * Post Chat
+         * @description Anyone who may see the deal can write. Notifies the deal's underwriter and the contract's first actuary.
+         */
+        post: operations["post_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deals/reference": {
         parameters: {
             query?: never;
@@ -1996,6 +2017,52 @@ export interface components {
             last_message: components["schemas"]["MessageOut"] | null;
             /** Message Count */
             message_count: number;
+        };
+        /** ChatMessageIn */
+        ChatMessageIn: {
+            /**
+             * By
+             * @description Email of the person writing
+             */
+            by: string;
+            /**
+             * Structure
+             * @description The contract: all layers of this structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /** Body */
+            body: string;
+        };
+        /** ChatMessageOut */
+        ChatMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /** Author */
+            author: string;
+            /**
+             * Author Name
+             * @description The author's name (the email when unknown)
+             * @default
+             */
+            author_name: string;
+            /** Author Role */
+            author_role?: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ChatTurn */
         ChatTurn: {
@@ -4127,7 +4194,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pricing_assigned" | "pricing_handed_over" | "pricing_ready" | "deal_priced" | "pricing_lead" | "referral" | "repricing";
+            kind: "pricing_assigned" | "pricing_handed_over" | "pricing_ready" | "deal_priced" | "pricing_lead" | "referral" | "repricing" | "offer" | "chat";
             /** Title */
             title: string;
             /** Body */
@@ -4332,13 +4399,13 @@ export interface components {
             repricing_reason: string | null;
             /**
              * Scope
-             * @description The contracts this pricing covers (empty for archive rows)
+             * @description The layers this pricing covers (empty for archive rows)
              * @default []
              */
             scope: components["schemas"]["ScopeItem"][];
             /**
              * Scope Label
-             * @description e.g. 'layer 1 · Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'
+             * @description e.g. 'Cat XL · layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL · layers 1-2)'
              * @default
              */
             scope_label: string;
@@ -4591,13 +4658,13 @@ export interface components {
             repricing_reason: string | null;
             /**
              * Scope
-             * @description The contracts this pricing covers (empty for archive rows)
+             * @description The layers this pricing covers (empty for archive rows)
              * @default []
              */
             scope: components["schemas"]["ScopeItem"][];
             /**
              * Scope Label
-             * @description e.g. 'layer 1 · Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'
+             * @description e.g. 'Cat XL · layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL · layers 1-2)'
              * @default
              */
             scope_label: string;
@@ -4675,6 +4742,14 @@ export interface components {
             items: components["schemas"]["PricingOut"][];
             /** Total */
             total: number;
+            /**
+             * Counts
+             * @description Pricings per status with the same filters (whose, search), whatever the status filter
+             * @default {}
+             */
+            counts: {
+                [key: string]: number;
+            };
         };
         /** PricingReprioritise */
         PricingReprioritise: {
@@ -5126,7 +5201,7 @@ export interface components {
         };
         /**
          * ScopeItem
-         * @description One contract a pricing covers.
+         * @description One layer a pricing covers (a contract is all the layers of a structure).
          */
         ScopeItem: {
             /**
@@ -7278,6 +7353,76 @@ export interface operations {
             };
         };
     };
+    get_chat: {
+        parameters: {
+            query: {
+                as_user: string;
+                /** @description One contract; all when empty */
+                structure?: ("quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss") | null;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     deal_reference: {
         parameters: {
             query?: never;
@@ -8304,7 +8449,10 @@ export interface operations {
         parameters: {
             query: {
                 as_user: string;
+                /** @description Whose: all, mine (first actuary), review (reviewer), queue (to assign or repricing) */
                 view?: "queue" | "mine" | "review" | "all";
+                /** @description One status, 'open' (not completed) or 'any'. Default: open, or any with include_completed */
+                status?: ("open" | "any" | "to_assign" | "repricing" | "assigned" | "in_progress" | "completed") | null;
                 /** @description Only this deal's pricings (all statuses) */
                 deal_id?: string | null;
                 include_completed?: boolean;

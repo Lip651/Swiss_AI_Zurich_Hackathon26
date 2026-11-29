@@ -15,6 +15,8 @@ import { BriefingCard, PreviousCard, SimilarDealsCard } from '../aiCards'
 import DealPricingCard from '../pricing/DealPricingCard'
 import OfferCard from '../OfferCard'
 import ReferralCard from '../ReferralCard'
+import ContractChatCard from '../ContractChat'
+import { contractGroups, layersLabel } from '../contracts'
 
 const fieldsOf = (d: DealDetail): DealFields => ({
   name: d.name, cedent: d.cedent, broker: d.broker, countries: d.countries, underwriting_year: d.underwriting_year,
@@ -28,6 +30,7 @@ const fieldsOf = (d: DealDetail): DealFields => ({
 
 function SetupSummary({ deal }: { deal: DealDetail }) {
   const { data: reference } = useDealReference()
+  const groups = contractGroups(deal.contracts)
   return (
     <>
       <Card title="Submission setup">
@@ -43,37 +46,43 @@ function SetupSummary({ deal }: { deal: DealDetail }) {
           <Field label="Terms">{[deal.multi_year && 'multi-year', deal.retro && 'retrocession'].filter(Boolean).join(', ') || 'standard'}</Field>
         </dl>
       </Card>
-      <Card title={`Contracts (${deal.contracts.length})`} padded={false}>
+      <Card title={<>Contracts ({groups.length}){deal.contracts.length > groups.length && <span className="font-normal text-muted"> · {deal.contracts.length} layers</span>}</>} padded={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-line bg-canvas/60 text-[11px] font-semibold tracking-wider text-muted uppercase">
               <tr>
-                <th className="py-2 pr-3 pl-4">Layer</th><th className="px-3 py-2">Structure</th><th className="px-3 py-2 text-right">Limit</th>
+                <th className="py-2 pr-3 pl-4">Layer</th><th className="px-3 py-2">Lines</th><th className="px-3 py-2 text-right">Limit</th>
                 <th className="px-3 py-2 text-right">Retention</th><th className="px-3 py-2 text-right">Premium</th><th className="px-3 py-2 text-right">Share</th>
-                <th className="px-3 py-2 text-right">@ share (EUR)</th><th className="px-3 py-2">Terms</th>
+                <th className="px-3 py-2 text-right">@ share (EUR)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
-              {deal.contracts.map((c) => (
-                <tr key={c.id}>
-                  <td className="py-2 pr-3 pl-4 font-mono">{c.layer}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {reference?.structure_labels[c.structure] ?? c.structure}
-                    {(c.lines?.length ?? 0) > 1 && <span className="block text-[11px] text-muted">Multi-line: {c.lines?.join(' + ')}</span>}
-                  </td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.limit_amount, c.currency ?? 'EUR')}</td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.retention_amount, c.currency ?? 'EUR')}</td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.premium_amount, c.currency ?? 'EUR')}</td>
-                  <td className="px-3 py-2 text-right tabular">{c.share_pct}%</td>
-                  <td className="px-3 py-2 text-right text-xs text-muted tabular">limit {short(c.limit_share_eur)}<br />premium {short(c.premium_share_eur)}</td>
-                  <td className="px-3 py-2 text-xs">
-                    {[c.commission_pct != null && `comm. ${c.commission_pct}%`, c.profit_commission_pct != null && `PC ${c.profit_commission_pct}%`,
-                      c.unlimited_reinstatements && 'unlimited reinstatements'].filter(Boolean).join(' · ') || '–'}
-                    {c.deviations && <p className="text-orange-700">Deviation: {c.deviations}</p>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            {groups.map((g) => {
+              const t = g.layers[0]  // the terms are the contract's, the same on every layer
+              const terms = [t.commission_pct != null && `comm. ${t.commission_pct}%`, t.profit_commission_pct != null && `PC ${t.profit_commission_pct}%`,
+                t.unlimited_reinstatements && 'unlimited reinstatements'].filter(Boolean).join(' · ')
+              return (
+                <tbody key={g.structure} className="divide-y divide-line border-b border-line last:border-b-0">
+                  <tr className="bg-canvas/40">
+                    <td colSpan={7} className="py-2 pr-3 pl-4">
+                      <span className="font-medium">{reference?.structure_labels[g.structure] ?? g.structure}</span>
+                      <span className="text-xs text-muted"> · {layersLabel(g.layers.map((c) => c.layer))} · terms: {terms || 'none stated'}</span>
+                      {t.deviations && <span className="ml-2 text-xs text-orange-700">Deviation: {t.deviations}</span>}
+                    </td>
+                  </tr>
+                  {g.layers.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-2 pr-3 pl-6 font-mono">{c.layer}</td>
+                      <td className="px-3 py-2 text-xs">{c.lines?.length ? c.lines.join(' + ') : deal.line_of_business}</td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.limit_amount, c.currency ?? 'EUR')}</td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.retention_amount, c.currency ?? 'EUR')}</td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.premium_amount, c.currency ?? 'EUR')}</td>
+                      <td className="px-3 py-2 text-right tabular">{c.share_pct}%</td>
+                      <td className="px-3 py-2 text-right text-xs text-muted tabular">limit {short(c.limit_share_eur)}<br />premium {short(c.premium_share_eur)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              )
+            })}
           </table>
         </div>
       </Card>
@@ -321,6 +330,7 @@ export default function DealPage() {
           <OfferCard key={`offer-${deal.status}`} deal={deal} />
           <ReferralCard key={`${deal.status}-${deal.referral_round}`} deal={deal} />
           <DealPricingCard key={deal.pricing_due_date ?? ''} deal={deal} />
+          <ContractChatCard dealId={deal.id} contracts={deal.contracts} />
           <BriefingCard deal={deal} />
           {editable ? (
             <>

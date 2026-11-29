@@ -517,6 +517,19 @@ class PricingScope(Base):
         return list(self.contract.lines or []) or ([self.pricing.line_of_business] if self.pricing.line_of_business else [])
 
 
+class DealChatMessage(Base):
+    """The small chat of one contract of a deal (all layers of a structure), between the underwriter and the actuaries."""
+
+    __tablename__ = "deal_chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"), index=True)
+    structure: Mapped[str] = mapped_column(String(20))  # the contract: all layers of this structure
+    author: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Notification(Base):
     """In-app inbox of the deal module (e.g. "pricing handed over to you", "pricing ready")."""
 

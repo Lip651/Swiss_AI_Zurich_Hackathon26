@@ -41,6 +41,7 @@ from app.pricing.schemas import (
     PricingTypeChange,
     PricingPage,
     PricingStepRequest,
+    PricingStatusFilter,
     PricingView,
 )
 
@@ -129,7 +130,8 @@ def revoke_pricing_lead(by: str = Query(..., description="Admin email, or the cu
 @router.get("/pricing", response_model=PricingPage)
 def list_pricings(
     as_user: str = Query(...),
-    view: PricingView = Query("all"),
+    view: PricingView = Query("all", description="Whose: all, mine (first actuary), review (reviewer), queue (to assign or repricing)"),
+    status: PricingStatusFilter | None = Query(None, description="One status, 'open' (not completed) or 'any'. Default: open, or any with include_completed"),
     deal_id: uuid.UUID | None = Query(None, description="Only this deal's pricings (all statuses)"),
     include_completed: bool = Query(False),
     q: str | None = Query(None, description="Search cedent and programme"),
@@ -146,6 +148,7 @@ def list_pricings(
         stmt = stmt.where(Pricing.countries.has_any(array(person.countries)))
     if deal_id:
         stmt = stmt.where(Pricing.deal_id == deal_id)
+        status = "any"
     else:
         stmt = stmt.where({
             "queue": Pricing.status.in_(("to_assign", "repricing")),
@@ -153,14 +156,30 @@ def list_pricings(
             "review": Pricing.reviewer == person.email,
             "all": Pricing.id.is_not(None),
         }[view])
-        if not include_completed:
-            stmt = stmt.where(Pricing.status != "completed")
     if q:
         stmt = stmt.where(or_(Pricing.cedent.ilike(f"%{q}%"), Pricing.programme.ilike(f"%{q}%")))
+    counts = _status_counts(db, stmt)
+    status = status or ("any" if include_completed else "open")
+    if status == "open":
+        stmt = stmt.where(Pricing.status != "completed")
+    elif status != "any":
+        stmt = stmt.where(Pricing.status == status)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    order = {"priority_score": [nulls_last(Pricing.priority_score.desc())], "due_date": [nulls_last(Pricing.due_date.asc())], "number": []}[sort]
+    order = {"priority_score": [nulls_last(Pricing.priority_score.desc())], "due_date": [nulls_last(Pricing.due_date.asc())],
+             "number": []}[sort]
+    if status == "completed" and sort != "due_date":
+        order = [Pricing.completed_at.desc()]  # the latest first
     items = db.scalars(stmt.order_by(*order, Pricing.layer, Pricing.number.desc()).limit(limit)).all()
-    return PricingPage(items=[out(p) for p in items], total=total)
+    return PricingPage(items=[out(p) for p in items], total=total, counts=counts)
+
+
+def _status_counts(db: Session, stmt) -> dict[str, int]:
+    """Pricings per status (plus 'open' and 'any') for the list's status filter."""
+    sub = stmt.subquery()
+    counts = {status: n for status, n in db.execute(select(sub.c.status, func.count()).group_by(sub.c.status))}
+    counts["any"] = sum(counts.values())
+    counts["open"] = counts["any"] - counts.get("completed", 0)
+    return counts
 
 
 @router.get("/pricing/team", response_model=list[ActuaryLoad])

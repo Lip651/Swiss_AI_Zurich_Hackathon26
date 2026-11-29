@@ -198,10 +198,34 @@ def scoped(*items, part=None):
 
 
 def test_scope_labels_say_what_is_priced():
-    assert scope_label(scoped(item(1))) == "layer 1 · Cat XL"
-    assert scope_label(scoped(item(1, "quota_share", ("Property", "Casualty", "Motor")))) == "layer 1 · QS · Property + Casualty + Motor"
-    assert scope_label(scoped(item(2), item(1))) == "layers 1 + 2 (bundle)"
-    assert scope_label(scoped(item(1, "xl_per_risk", ("Motor",)), part="Motor TPL")) == "Motor TPL (part of layer 1 · Risk XL)"
+    assert scope_label(scoped(item(1))) == "Cat XL · layer 1"
+    assert scope_label(scoped(item(1, "quota_share", ("Property", "Casualty", "Motor")))) == "QS · layer 1 · Property + Casualty + Motor"
+    assert scope_label(scoped(item(2), item(1), item(3))) == "Cat XL · layers 1-3"  # the layers of a contract, priced together
+    assert scope_label(scoped(item(1, "quota_share"), item(1), item(2))) == "QS + Cat XL (bundle)"
+    assert scope_label(scoped(item(1, "xl_per_risk", ("Motor",)), item(2, "xl_per_risk", ("Motor",)), part="Motor TPL")) == \
+        "Motor TPL (part of Risk XL · layers 1-2)"
+
+
+def test_the_layers_of_a_structure_are_one_contract():
+    from app.pricing.service import contract_groups, layers_label
+    contracts = [NS(layer=2, structure="xl_cat"), NS(layer=1, structure="quota_share"), NS(layer=1, structure="xl_cat")]
+    assert [[(c.structure, c.layer) for c in g] for g in contract_groups(contracts)] == \
+        [[("quota_share", 1)], [("xl_cat", 1), ("xl_cat", 2)]]
+    assert layers_label([2, 1, 3]) == "layers 1-3"
+    assert layers_label([1, 3]) == "layers 1 + 3"
+    assert layers_label([1]) == "layer 1"
+
+
+def test_the_layers_of_a_contract_share_its_terms():
+    from app.deals.schemas import ContractIn
+    from app.deals.service import share_terms
+
+    def layer(n, **terms):
+        return ContractIn(layer=n, structure="xl_cat", limit_amount=10e6, premium_amount=1e6, currency="EUR", share_pct=10, **terms)
+    shared = share_terms([layer(2, deviations="other"), layer(1, commission_pct=5, deviations="Hours clause 168h", unlimited_reinstatements=True)])
+    assert [(c.layer, c.commission_pct, c.deviations, c.unlimited_reinstatements) for c in shared] == \
+        [(1, 5, "Hours clause 168h", True), (2, 5, "Hours clause 168h", True)]
+    assert [c.share_pct for c in shared] == [10, 10]  # shares stay per layer
 
 
 def test_only_the_first_actuary_reshapes_and_only_before_the_hand_over():

@@ -1,7 +1,7 @@
 // React Query hooks for the reinsurance deal module (one per backend endpoint, like hooks.ts).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, API_BASE, ApiError, unwrap } from './client'
-import type { DealCreate, DealDecision, DealListParams, DealReferralAction, DealRules, DealUpdate, FileKind, ShareEntry } from './types'
+import type { DealCreate, DealDecision, DealListParams, DealReferralAction, DealRules, DealUpdate, FileKind, ShareEntry, Structure } from './types'
 
 export const dealKeys = {
   reference: ['deal-reference'] as const,
@@ -229,3 +229,23 @@ export const useDealInsights = (asUser: string | undefined) =>
     queryFn: () => unwrap(api.GET('/api/deals/insights', { params: { query: { as_user: asUser! } } })),
     enabled: !!asUser,
   })
+
+// ------------------------------------------------------------------ contract chat
+
+/** Every message of a deal's contract chats. Polled, so a new message shows up without reloading. */
+export const useDealChat = (dealId: string, asUser: string | undefined) =>
+  useQuery({
+    queryKey: ['deal-chat', dealId, asUser ?? ''],
+    queryFn: () => unwrap(api.GET('/api/deals/{deal_id}/chat', { params: { path: { deal_id: dealId }, query: { as_user: asUser! } } })),
+    enabled: !!asUser,
+    refetchInterval: 10_000,
+  })
+
+export const usePostChat = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ dealId, ...body }: { dealId: string; by: string; structure: Structure; body: string }) =>
+      unwrap(api.POST('/api/deals/{deal_id}/chat', { params: { path: { deal_id: dealId } }, body })),
+    onSuccess: (_, { dealId }) => qc.invalidateQueries({ queryKey: ['deal-chat', dealId] }),
+  })
+}

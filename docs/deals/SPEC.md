@@ -37,9 +37,11 @@ flag, line of business, business type (treaty / facultative), new vs. renewal, s
 (broker email / slip), optional cedent files (triangles, historical losses, exposures: Excel / CSV /
 PDF upload, none compulsory), underwriter, "renewal of" link, priority (0–1).
 
-**Contract** (1..n per deal): structure (quota share, surplus, XL per risk, XL cat, stop loss),
-layer, limit, retention / attachment, premium (EPI), currency, our share %, commission, profit
-commission, deviations from guidelines (free text).
+**Contract** (1..n per deal): a structure (quota share, surplus, XL per risk, XL cat, stop loss) with
+its **layers** (1..n). All layers of the same structure are **one contract**: they are always bundled
+and go through the flow together (one pricing, one chat), and they share the contract's **terms**
+(commission, profit commission, unlimited reinstatements, deviations from guidelines, entered once).
+Per layer: limit, retention / attachment, premium (EPI), currency, our share %, lines of business.
 
 Amounts are converted to **EUR** with an admin-editable rate table.
 

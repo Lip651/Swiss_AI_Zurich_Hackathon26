@@ -8,6 +8,11 @@ stands. No figures are entered in the app for now: results stay in the actuaries
 
 - **One pricing per contract.** Every contract of a deal that reaches **Triage completed · Ready for
   pricing** automatically becomes a pricing in the pricing lead's queue ("to assign").
+- **A contract is all the layers of one structure** (agreed): a Cat XL with three layers is one
+  contract and one pricing ("Cat XL · layers 1-3"). The layers are never priced separately, and they
+  share the same attributes through the flow: one pricing (type, actuaries, status, due date) and the
+  contract's terms (commission, profit commission, reinstatements, deviations: entered once in the
+  setup). The shares (quoted, FOT, written, signed) stay per layer.
 - The deal keeps its status; its page shows each contract's pricing status.
 
 ## Roles
@@ -59,8 +64,8 @@ experienced actuary; continuity is 1 for the same role on this contract last tim
 worked on it before; availability is 1 - (open pricings + 0.5 × open reviews) / capacity.
 
 Most contracts were priced before. The earlier pricing of the same contract is found in three steps:
-1. the **renewal link** (same layer and structure in the renewed deal),
-2. the same **cedent + programme name** (unified wording) and layer,
+1. the **renewal link** (the pricing covering the same structure in the renewed deal),
+2. the same **cedent + programme name** (unified wording) and structure,
 3. **by meaning**: embeddings of the contract identity in the unified wording, but only among earlier
    pricings with the same cedent, layer, structure **and line**, above 0.85 similarity. Measured: a
    renamed contract scores 0.89-1.00, but another programme of the same cedent and structure reaches
@@ -104,26 +109,27 @@ history (for experience, continuity and complexity).
 ## Pricing scope: bundled and split pricings
 
 Not every pricing is exactly one contract:
-- **Bundled**: one pricing covers several contracts of the same deal, e.g. a multi-line contract
-  (individual lines bundled into one contract, often sharing a structure) or contracts priced together.
+- **Bundled**: one pricing covers several contracts of the same deal (e.g. a quota share and the Cat XL
+  protecting its retention, priced together). A contract's own layers are always in the same pricing.
 - **Split**: one contract is priced in several parts (rarer), e.g. per line of business.
 
 So a pricing has a **scope**: a set of pieces, each a contract (optionally with the part it covers).
 
 | Case | Scope |
 |---|---|
-| Normal | 1 pricing -> contract A |
-| Multi-line / bundle | 1 pricing -> contracts A + B (or a multi-line contract A) |
+| Normal | 1 pricing -> contract A (all its layers) |
+| Bundle | 1 pricing -> contracts A + B (e.g. QS + Cat XL) |
 | Split | pricing "Motor TPL" -> contract A · pricing "Motor own damage" -> contract A |
 
 Agreed rules:
 - **Setup**: each contract lists its **lines of business** (one or more; default the deal's line). Just
   the lines, no per-line amounts. The **gate is unchanged** (it keeps using the deal's line).
-- Pricings are still created **one per contract** when the deal is ready for pricing.
+- Pricings are created **one per contract** (all its layers) when the deal is ready for pricing.
 - The **first pricing actuary** decides the scope (not the reviewer, not the lead):
   - **merge**: pricings of the **same deal** where they are **already the first actuary** into one;
   - **split**: a pricing into parts with **free names** (e.g. "Motor TPL", "Motor own damage"); every
-    part keeps the type, first actuary and reviewer (the first actuary can change the type per part);
+    part covers all the layers, and keeps the type, first actuary and reviewer (the first actuary can
+    change the type per part). A split never separates the layers;
   - only **before the hand-over** (not started or in preparation); after that the scope is fixed;
   - recorded in the pricing's history, **no notification**.
 - A split part can name the lines it covers (a multi-line contract split by line: "Casualty part" = Casualty);
@@ -134,6 +140,22 @@ Agreed rules:
   among the parts ("split into 3 parts, so about 9 hours each").
 - Experience, continuity, complexity and the earlier-pricing search work on the scope (all its lines;
   a bundle or split this year can link to one or several earlier pricings).
+
+## The pricing list
+
+One list of every pricing (the actuaries see all, underwriters those of their countries), filtered by
+**status**: All open · To assign · Repricing (only when there are some) · Assigned · In progress ·
+Completed · All, each with its count. Actuaries can narrow it to **my pricings** (first actuary) or **my
+reviews**. The pricing lead and the admin start on "To assign", everybody else on "All open".
+
+## Contract chat
+
+Each contract (all its layers) has a small **chat** on the deal page and on its pricing's page (a
+bundled pricing shows one tab per contract). Anyone who may see the deal can write; the underwriters and
+the actuaries use it for questions about the contract. **Every message notifies** the deal's
+**underwriter** and the contract's **first actuary** (the author excepted) in the in-app inbox. The
+inbox refreshes every 10 seconds; new notifications pop up as a toast, and as a desktop alert when the
+person turned them on (bell -> "Desktop alerts") and the app is in the background.
 
 ## Referral (after pricing)
 
@@ -189,6 +211,7 @@ Offer -- quote (optional: date, quoted share per contract, note; no prices)
 | 4. Pricing scope | Contract lines, merge and split by the first actuary (parts can name their lines), completion per contract, scope-aware history, complexity and suggestions | Done |
 | 5. Referral | Referral gate (placeholders), CUO or underwriter decision, repricing rounds re-prioritised by the lead, offer status | Done |
 | 6. Offer | Quote, FOTs (offer deadline), repricing per FOTs (referral again or not), write, signed / not taken up, SAP export and confirmation | Done |
+| 7. Contracts and chat | Layers of a structure = one contract (one pricing, shared terms), the pricing list by status, the contract chat with notifications (toast, desktop alerts) | Done |
 
 ## Where the code lives
 
@@ -204,12 +227,14 @@ Offer -- quote (optional: date, quoted share per contract, note; no prices)
 | `frontend/src/deals/pricing/ScopeCard.tsx` | The first actuary's merge / split / type controls |
 | `backend/app/deals/referral.py`, `referral_flow.py` | The referral gate and the referral decisions / repricing |
 | `backend/app/deals/offer.py` | The offer phase and the SAP export |
-| `backend/app/pricing/service.py` | Creating pricings from a deal, previous pricing, history durations, complexity, notifications, the lead |
+| `backend/app/pricing/service.py` | Creating pricings from a deal (`contract_groups`: layers by structure), previous pricing, history durations, complexity, notifications, the lead |
+| `backend/app/api/deal_chat.py`, `frontend/src/deals/ContractChat.tsx` | The contract chat and its notifications |
+| `frontend/src/deals/contracts.ts` | Layers grouped into contracts on screen |
 | `backend/app/api/pricing.py` | `/api/pricing`, `/api/pricing/lead`, `/api/deals/{id}/pricing-due-date`, `/api/notifications` |
 | `backend/app/scripts/seed_pricing.py` | Actuary specialities and the simulated history (run by `make seed-deals`) |
 | `backend/tests/test_pricing.py` | Tests for the loop, permissions, priority |
 | `frontend/src/deals/pages/PricingQueuePage.tsx`, `PricingPage.tsx`, `frontend/src/deals/pricing/` | The pricing screens and the deal page's pricing card |
-| `frontend/src/deals/NotificationBell.tsx` | The in-app inbox |
+| `frontend/src/deals/NotificationBell.tsx` | The in-app inbox, toasts and desktop alerts |
 
 The pricing weights and the default due-date offset are part of the deal rules (`pricing` section), set on
 the admin's **Gate & priority rules** page; saving recalculates every open pricing's priority.

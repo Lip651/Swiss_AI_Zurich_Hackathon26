@@ -11,9 +11,11 @@ from app.deals.schemas import DealActivity, DealPersonOut, PriorityFactor
 from app.pricing.domain import Boost, FirstStatus, PricingSource, PricingStatus, PricingStep, PricingType, ReviewStatus
 
 # queue: waiting for the lead · mine: I'm the first actuary · review: I'm the reviewer · all
-PricingView = Literal["queue", "mine", "review", "all"]
+PricingView = Literal["queue", "mine", "review", "all"]  # whose pricings (queue: to assign or repricing)
+# The status filter of the pricing list: one status, every open one, or everything
+PricingStatusFilter = Literal["open", "any", "to_assign", "repricing", "assigned", "in_progress", "completed"]
 PreviousMatch = Literal["renewal", "name", "embedding", "manual"]
-NotificationKind = Literal["pricing_assigned", "pricing_handed_over", "pricing_ready", "deal_priced", "pricing_lead", "referral", "repricing"]
+NotificationKind = Literal["pricing_assigned", "pricing_handed_over", "pricing_ready", "deal_priced", "pricing_lead", "referral", "repricing", "offer", "chat"]
 
 
 class ORM(BaseModel):
@@ -21,7 +23,7 @@ class ORM(BaseModel):
 
 
 class ScopeItem(ORM):
-    """One contract a pricing covers."""
+    """One layer a pricing covers (a contract is all the layers of a structure)."""
 
     contract_id: uuid.UUID
     layer: int
@@ -47,8 +49,8 @@ class PricingOut(ORM):
     round: int = Field(description="Pricing round: 2+ after a repricing asked at referral")
     boost: Boost | None = Field(description="The lead's boost for a repricing")
     repricing_reason: str | None
-    scope: list[ScopeItem] = Field([], description="The contracts this pricing covers (empty for archive rows)")
-    scope_label: str = Field("", description="e.g. 'layer 1 · Cat XL', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'")
+    scope: list[ScopeItem] = Field([], description="The layers this pricing covers (empty for archive rows)")
+    scope_label: str = Field("", description="e.g. 'Cat XL · layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL · layers 1-2)'")
     underwriting_year: int | None
     new_business: bool
     premium_share_eur: float
@@ -75,6 +77,7 @@ class PricingOut(ORM):
 class PricingPage(BaseModel):
     items: list[PricingOut]
     total: int
+    counts: dict[str, int] = Field({}, description="Pricings per status with the same filters (whose, search), whatever the status filter")
 
 
 class PastPricing(BaseModel):

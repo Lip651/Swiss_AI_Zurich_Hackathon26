@@ -6,8 +6,9 @@
   last year when the demo has no deal for that year (new business has no history). They stand for the pre-app Excel history.
 - Last year's demo deals get completed pricings; this year's ready-for-pricing deals get pricings
   at every stage of the loop (to assign, assigned, in preparation, handed over, in review, completed).
-- Pricing scope: one deal's contracts are merged by their first actuary (a bundle), and one contract
-  is split into two named parts, as a first actuary would do before the hand-over.
+- One pricing per contract, covering all its layers (the layers of a structure are always priced together).
+- Pricing scope: one contract is split into two named parts, as a first actuary would do before the
+  hand-over (and two contracts of a deal are merged, if a demo deal has several).
 Durations by type (first actuary, from the business): roll-forward at most 2 hours, standard 6 hours
 to 2 days, in-depth about 2 days, summer study like a standard. Reviews (assumption): 1-8 hours,
 in-depth 2-12 hours, starting 0.5-6 hours after the hand-over.
@@ -19,7 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Cedent, Deal, DealPerson, Notification, Pricing
+from app.models import Cedent, Deal, DealChatMessage, DealPerson, Notification, Pricing
 from app.pricing import service
 from app.pricing.domain import needs_reviewer
 
@@ -95,21 +96,21 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
     counts = {"archive": 0, "completed": 0, "open": 0}
 
     # 1. Archive: every demo programme, 3 and 2 years ago (and last year if the demo has no deal for it)
-    archive_last: dict[tuple[str, str, int], Pricing] = {}
     for deal in deals:
         if deal.underwriting_year != uwy or not deal.contracts or deal.new_business:
             continue  # new business has never been priced before
         renamed = (deal.cedent, deal.name) not in last_year and deal.name in OLD_NAMES and r.random() < 0.6
-        for c in deal.contracts:
-            previous = None
+        for group in service.contract_groups(deal.contracts):  # one pricing per contract, all its layers
+            c, previous = group[0], None
+            lines = list(dict.fromkeys(line for g in group for line in (g.lines or []))) or [deal.line_of_business]
             years = [uwy - 3, uwy - 2] + ([] if (deal.cedent, deal.name) in last_year else [uwy - 1])
             for year in years:
                 p = Pricing(source="archive", cedent=deal.cedent, programme=OLD_NAMES[deal.name] if renamed else deal.name,
-                            line_of_business=deal.line_of_business, lines=list(c.lines or [deal.line_of_business]),
+                            line_of_business=deal.line_of_business, lines=lines,
                             countries=list(deal.countries), cedent_country=cedent_country.get(deal.cedent), structure=c.structure,
                             layer=c.layer, underwriting_year=year, new_business=previous is None,
-                            premium_share_eur=round(c.premium_share_eur * r.uniform(0.8, 1.05), 2),
-                            limit_share_eur=round(c.limit_share_eur * r.uniform(0.85, 1.0), 2), underwriter=deal.underwriter,
+                            premium_share_eur=round(sum(g.premium_share_eur for g in group) * r.uniform(0.8, 1.05), 2),
+                            limit_share_eur=round(sum(g.limit_share_eur for g in group) * r.uniform(0.85, 1.0), 2), underwriter=deal.underwriter,
                             previous_id=previous.id if previous else None, previous_match="name" if previous else None,
                             first_status="not_started")
                 _complete(r, p, actuaries, previous, _pricing_start(year, deal.inception, r))
@@ -117,9 +118,8 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
                 db.flush()
                 previous = p
                 counts["archive"] += 1
-            archive_last[(deal.cedent, deal.name, c.layer)] = previous
 
-    # 2. Last year's demo deals: their pricings, completed (linked to the archive by cedent + programme + layer);
+    # 2. Last year's demo deals: their pricings, completed (linked to the archive by cedent + programme + structure);
     #    their referral is history too: completed, so they are at the offer.
     for deal in deals:
         if deal.underwriting_year == uwy - 1 and deal.status == "ready_for_pricing":
@@ -179,6 +179,7 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
             counts["open"] += 1
     db.flush()
     counts |= _reshape_examples(db, uwy)
+    counts["chats"] = _chat_example(db, uwy)
     for p in db.scalars(select(Pricing).where(Pricing.source == "demo", Pricing.status != "completed")):
         service.refresh_priority(db, p)
     return counts
@@ -221,6 +222,22 @@ def _reshape_examples(db: Session, uwy: int) -> dict[str, int]:
             spec = [(name, []) for name in SPLIT_NAMES.get(single.line_of_business or "", ["Main cover", "Extensions"])]
         split = len(service.split(db, single, spec, single.first_actuary))
     return {"merged": merged, "split_parts": split}
+
+
+def _chat_example(db: Session, uwy: int) -> int:
+    """A short conversation in the contract chat of one pricing in progress (underwriter <-> first actuary)."""
+    p = db.scalar(select(Pricing).where(Pricing.source == "demo", Pricing.underwriting_year == uwy, Pricing.status == "in_progress",
+                                        Pricing.underwriter.is_not(None), Pricing.first_actuary.is_not(None)).order_by(Pricing.number))
+    if p is None:
+        return 0
+    now = datetime.now(timezone.utc)
+    talk = [(p.underwriter, 26, "The cedent changed its retention this year: the slip in the files is the latest one."),
+            (p.first_actuary, 25, "Thanks. Are the 2025 losses in the triangles as at 30 June or 30 September?"),
+            (p.underwriter, 23, "30 June. The broker promised an update with September figures by Friday."),
+            (p.first_actuary, 22, "OK, I'll start with June and adjust if the update changes much.")]
+    for author, hours_ago, body in talk:
+        db.add(DealChatMessage(deal_id=p.deal_id, structure=p.structure, author=author, body=body, created_at=now - timedelta(hours=hours_ago)))
+    return len(talk)
 
 
 def clear(db: Session) -> None:

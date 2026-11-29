@@ -31,9 +31,25 @@ def cedent_for(db: Session, name: str) -> Cedent | None:
     return db.get(Cedent, name)
 
 
+TERMS = ("commission_pct", "profit_commission_pct", "unlimited_reinstatements", "deviations")
+
+
+def share_terms(contracts: list[ContractIn]) -> list[ContractIn]:
+    """All layers of the same structure are one contract (agreed): they share its terms, taken from the
+    lowest layer."""
+    first: dict[str, ContractIn] = {}
+    shared = []
+    for c in sorted(contracts, key=lambda c: c.layer):
+        lead = first.setdefault(c.structure, c)
+        shared.append(c if lead is c else c.model_copy(update={t: getattr(lead, t) for t in TERMS}))
+    return shared
+
+
 def set_contracts(deal: Deal, contracts: list[ContractIn], rules: DealRules) -> None:
-    """Replace the deal's contracts, storing the at-our-share EUR amounts with today's FX rates."""
+    """Replace the deal's contracts, storing the at-our-share EUR amounts with today's FX rates. Layers of
+    the same structure get the same terms."""
     fx = rules.fx_to_eur
+    contracts = share_terms(contracts)
     deal.contracts = [
         DealContract(
             **c.model_dump(),

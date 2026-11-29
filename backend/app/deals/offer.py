@@ -95,7 +95,7 @@ def sap_rows(deal: Deal) -> list[dict]:
         "commission_pct": c.commission_pct, "profit_commission_pct": c.profit_commission_pct, "quoted_share_pct": c.quoted_share,
         "fot_share_pct": c.fot_share, "written_share_pct": c.written_share, "signed_share_pct": c.signed_share or 0,
         "status": "NTU" if deal.status == "not_taken_up" else "SIGNED",
-    } for c in sorted(deal.contracts, key=lambda c: c.layer)]
+    } for c in sorted(deal.contracts, key=lambda c: (c.structure, c.layer))]
 
 
 def sap_csv(deal: Deal) -> str:

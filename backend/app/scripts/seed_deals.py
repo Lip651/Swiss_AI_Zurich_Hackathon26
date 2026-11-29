@@ -65,6 +65,11 @@ def stop_loss(r: random.Random, cur: str, scale: float) -> list[ContractIn]:
                        premium_amount=round(r.uniform(1.5e6, 3.5e6) * scale, -3), currency=cur, share_pct=r.choice([10, 20, 30]))]
 
 
+def qs_and_cat(r: random.Random, cur: str, scale: float) -> list[ContractIn]:
+    """Two contracts in one deal: a quota share and a Cat XL (with its layers) protecting the retention."""
+    return quota_share(r, cur, scale * 0.6) + cat_xl(r, cur, scale * 0.5)
+
+
 # programme name, line of business, contract builder
 PROGRAMMES = [
     ("Property Cat XL", "Property", cat_xl), ("Property Quota Share", "Property", quota_share),
@@ -73,6 +78,7 @@ PROGRAMMES = [
     ("Engineering Risk XL", "Engineering", xl_per_risk), ("Marine XL", "Marine", xl_per_risk),
     ("Agriculture Stop Loss", "Agriculture", stop_loss), ("Cyber Quota Share", "Cyber", quota_share),
     ("Credit & Surety Quota Share", "Credit & Surety", quota_share), ("Aviation XL", "Aviation", xl_per_risk),
+    ("Property QS and Cat XL", "Property", qs_and_cat),  # two contracts in one deal
     ("Multi-line Quota Share", "Property", quota_share),  # one contract bundling several lines (see MULTI_LINE)
 ]
 MULTI_LINE = ["Property", "Casualty", "Motor"]
@@ -142,9 +148,9 @@ def seed(db: Session, count: int = 60) -> int:
             for c in contracts:
                 c.lines = list(MULTI_LINE)
         if r.random() < 0.12:
-            contracts[-1].deviations = r.choice(DEVIATIONS)
+            contracts[0].deviations = r.choice(DEVIATIONS)  # terms are per contract: set on the lowest layer
         if line == "Property" and r.random() < 0.1:
-            contracts[-1].unlimited_reinstatements = True
+            contracts[0].unlimited_reinstatements = True
         new_business = previous is None and r.random() < 0.35
         deal = Deal(
             source="demo", name=name, cedent=cedent.name, broker=broker,
@@ -184,6 +190,8 @@ def seed(db: Session, count: int = 60) -> int:
         cedent, programme = r.choice(cedents), r.choice(PROGRAMMES)
         if i in (6, 16, 26):  # make sure the demo has multi-line contracts that reach pricing ("decided" stage)
             programme = PROGRAMMES[-1]
+        if i in (17, 36):  # and deals with two contracts (a QS and a Cat XL)
+            programme = PROGRAMMES[-2]
         previous = None
         if i % 3 == 0:  # a renewal: last year's deal, already through triage
             previous = make(cedent, programme, uwy - 1, "decided")

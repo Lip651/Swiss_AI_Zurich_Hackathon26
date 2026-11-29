@@ -8,6 +8,7 @@ import type { DealDetail } from '../api/types'
 import { Button, Card, ErrorBox, inputClass } from '../components/ui'
 import { Deadline, PersonName } from './components'
 import { useDealViewer } from './context'
+import { contractGroups } from './contracts'
 import { formatDate, STRUCTURE_LABEL_SHORT } from './labels'
 
 const OFFER_STATUSES = ['offer', 'written', 'signed', 'not_taken_up']
@@ -18,9 +19,9 @@ const pct = (v: number | null | undefined) => (v == null ? '–' : `${v}%`)
 function Shares({ deal, value, onChange }: { deal: DealDetail; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return (
     <div className="flex flex-wrap gap-3">
-      {[...deal.contracts].sort((a, b) => a.layer - b.layer).map((c) => (
+      {contractGroups(deal.contracts).flatMap((g) => g.layers).map((c) => (
         <label key={c.id} className="flex flex-col gap-0.5 text-[11px] text-muted">
-          Layer {c.layer} · {STRUCTURE_LABEL_SHORT[c.structure]} (%)
+          {STRUCTURE_LABEL_SHORT[c.structure]} · layer {c.layer} (%)
           <input type="number" min={0} max={100} step="any" value={value[c.id] ?? ''} onChange={(e) => onChange({ ...value, [c.id]: e.target.value })}
             className="w-28 rounded-md border border-line bg-surface px-2 py-1 text-sm tabular" />
         </label>
@@ -118,7 +119,7 @@ export default function OfferCard({ deal }: { deal: DealDetail }) {
   const [open, setOpen] = useState<Step | 'reprice' | null>(null)
   if (!OFFER_STATUSES.includes(deal.status) || !person) return null
   const can = (a: string) => deal.allowed_actions.includes(a)
-  const contracts = [...deal.contracts].sort((a, b) => a.layer - b.layer)
+  const contracts = contractGroups(deal.contracts).flatMap((g) => g.layers)  // layers by contract
   const steps: { key: Step | 'reprice'; label: string; primary?: boolean }[] = [
     ...(can('quote') ? [{ key: 'quote' as const, label: deal.quoted_at ? 'Update the quotation' : 'Place a quotation' }] : []),
     ...(can('fots') ? [{ key: 'fots' as const, label: deal.fot_received_at ? 'Update the FOTs' : 'FOTs received', primary: !deal.fot_received_at }] : []),
@@ -136,7 +137,7 @@ export default function OfferCard({ deal }: { deal: DealDetail }) {
           <tbody className="divide-y divide-line tabular">
             {contracts.map((c) => (
               <tr key={c.id}>
-                <td className="py-1.5">Layer {c.layer} · {STRUCTURE_LABEL_SHORT[c.structure]}</td>
+                <td className="py-1.5">{STRUCTURE_LABEL_SHORT[c.structure]} · layer {c.layer}</td>
                 <td className="py-1.5 text-right">{pct(c.quoted_share)}</td>
                 <td className="py-1.5 text-right">{pct(c.fot_share)}</td>
                 <td className="py-1.5 text-right">{pct(c.written_share)}</td>

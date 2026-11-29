@@ -633,3 +633,23 @@ class DealInsights(BaseModel):
     median_days_to_decision: float | None = Field(description="Submitted to the gate -> CUO decision")
     weekly: list[WeekRow]
     includes_demo: bool = Field(description="Synthetic demo deals are part of these numbers")
+
+
+# ---------------------------------------------------------------- contract chat
+
+
+class ChatMessageOut(ORM):
+    id: uuid.UUID
+    structure: Structure
+    author: str
+    author_name: str = Field("", description="The author's name (the email when unknown)")
+    author_role: str | None = None
+    body: str
+    created_at: datetime
+
+
+class ChatMessageIn(BaseModel):
+    by: str = Field(description="Email of the person writing")
+    structure: Structure = Field(description="The contract: all layers of this structure")
+    body: str = Field(min_length=1, max_length=4000)
+

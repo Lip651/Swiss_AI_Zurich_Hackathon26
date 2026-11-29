@@ -87,13 +87,14 @@ export const useRevokeLead = () => {
   })
 }
 
-/** The in-app inbox, refreshed every 20 s so hand-overs and "pricing ready" show up without reloading. */
+/** The in-app inbox, refreshed every 10 s so chat messages, hand-overs and "pricing ready" show up without reloading. */
 export const useNotifications = (asUser: string | undefined) =>
   useQuery({
     queryKey: pricingKeys.inbox(asUser ?? ''),
     queryFn: () => unwrap(api.GET('/api/notifications', { params: { query: { as_user: asUser! } } })),
     enabled: !!asUser,
-    refetchInterval: 20_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: true,  // desktop alerts while the tab is in the background
   })
 
 export const useMarkRead = () => {

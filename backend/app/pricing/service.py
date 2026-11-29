@@ -109,14 +109,17 @@ def refresh_stale_priorities(db: Session) -> None:
 
 
 def find_previous(db: Session, deal: Deal, contract: DealContract) -> tuple[Pricing, str] | None:
-    """The same contract's latest earlier pricing, by the renewal link (same layer and structure), else
-    by cedent + programme name (unified wording) and layer. The embedding step runs in link_previous()."""
+    """The same contract's latest earlier pricing, by the renewal link (a pricing of the renewed deal covering
+    the same structure), else by cedent + programme name (unified wording) and structure. The embedding step
+    runs in link_previous()."""
     if deal.renewal_of:
-        linked = db.scalar(select(Pricing).join(DealContract, Pricing.contract_id == DealContract.id).where(
-            DealContract.deal_id == deal.renewal_of, DealContract.layer == contract.layer, DealContract.structure == contract.structure))
+        linked = db.scalar(select(Pricing).join(PricingScope, PricingScope.pricing_id == Pricing.id)
+                           .join(DealContract, PricingScope.contract_id == DealContract.id)
+                           .where(DealContract.deal_id == deal.renewal_of, DealContract.structure == contract.structure)
+                           .order_by(Pricing.round.desc(), Pricing.number).limit(1))
         if linked:
             return linked, "renewal"
-    earlier = db.scalars(select(Pricing).where(Pricing.layer == contract.layer, Pricing.structure == contract.structure,
+    earlier = db.scalars(select(Pricing).where(Pricing.structure == contract.structure,
                                                Pricing.underwriting_year < (deal.underwriting_year or 9999))).all()
     same = [p for p in earlier if cedent_similarity(deal.cedent, p.cedent) >= 0.85 and text_similarity(deal.name, p.programme) >= 0.75]
     best = max(same, key=lambda p: p.underwriting_year or 0, default=None)
@@ -141,33 +144,58 @@ def default_due_date(deal: Deal, working_days: int) -> date | None:
     return minus_working_days(deal.quote_deadline, working_days) if deal.quote_deadline else None
 
 
+def contract_groups(contracts: list[DealContract]) -> list[list[DealContract]]:
+    """The deal's contracts: all layers of the same structure form one contract (agreed), lowest layer first."""
+    groups: dict[str, list[DealContract]] = {}
+    for c in sorted(contracts, key=lambda c: c.layer):
+        groups.setdefault(c.structure, []).append(c)
+    return list(groups.values())
+
+
+def layers_label(layers: list[int]) -> str:
+    """[1] -> 'layer 1', [1, 2, 3] -> 'layers 1-3', [1, 3] -> 'layers 1 + 3'."""
+    layers = sorted(set(layers))
+    if len(layers) == 1:
+        return f"layer {layers[0]}"
+    if layers == list(range(layers[0], layers[-1] + 1)):
+        return f"layers {layers[0]}-{layers[-1]}"
+    return f"layers {' + '.join(map(str, layers))}"
+
+
 def create_for_deal(db: Session, deal: Deal, source: str = "live") -> list[Pricing]:
-    """One pricing per contract of a ready-for-pricing deal (contracts that already have one are skipped)."""
+    """One pricing per contract of a ready-for-pricing deal, covering all its layers (contracts that already
+    have one are skipped)."""
     rules, _ = deal_service.load_rules(db)
     if deal.pricing_due_date is None:
         deal.pricing_due_date = default_due_date(deal, rules.pricing.due_working_days)
     cedent = db.get(Cedent, deal.cedent)
-    existing = set(db.scalars(select(PricingScope.contract_id).join(Pricing).where(Pricing.deal_id == deal.id)))  # covered contracts
+    existing = set(db.scalars(select(PricingScope.contract_id).join(Pricing).where(Pricing.deal_id == deal.id)))  # covered layers
     created = []
-    for c in deal.contracts:
-        if c.id in existing:
+    for group in contract_groups(deal.contracts):
+        group = [c for c in group if c.id not in existing]
+        if not group:
             continue
-        lines = list(c.lines or []) or ([deal.line_of_business] if deal.line_of_business else [])  # multi-line contracts list several
+        first = group[0]
+        lines: list[str] = []
+        for c in group:  # multi-line contracts list several
+            lines += [line for line in (c.lines or []) if line not in lines]
+        lines = lines or ([deal.line_of_business] if deal.line_of_business else [])
         p = Pricing(
-            source=source, deal_id=deal.id, contract_id=c.id, cedent=deal.cedent, programme=deal.name,
+            source=source, deal_id=deal.id, contract_id=first.id, cedent=deal.cedent, programme=deal.name,
             line_of_business=lines[0] if lines else None, lines=lines, countries=list(deal.countries or []),
             cedent_country=cedent.country if cedent else (deal.countries[0] if deal.countries else None),
-            structure=c.structure, layer=c.layer, underwriting_year=deal.underwriting_year, new_business=deal.new_business,
-            premium_share_eur=c.premium_share_eur, limit_share_eur=c.limit_share_eur, underwriter=deal.underwriter,
+            structure=first.structure, layer=first.layer, underwriting_year=deal.underwriting_year, new_business=deal.new_business,
+            premium_share_eur=round(sum(c.premium_share_eur for c in group), 2),
+            limit_share_eur=round(sum(c.limit_share_eur for c in group), 2), underwriter=deal.underwriter,
             status="to_assign", suggested_type=suggested_type(deal.new_business), first_status="not_started",
             due_date=deal.pricing_due_date, quote_deadline=deal.quote_deadline,
         )
-        p.scope = [PricingScope(contract_id=c.id)]
-        p.add_activity("system", "ready for pricing", f"From deal #{deal.number}, layer {c.layer}"
-                       + (f" ({', '.join(c.lines)})" if len(c.lines or []) > 1 else ""))
+        p.scope = [PricingScope(contract_id=c.id) for c in group]
+        p.add_activity("system", "ready for pricing", f"From deal #{deal.number}, {STRUCTURE_SHORT.get(first.structure, first.structure)} "
+                       f"{layers_label([c.layer for c in group])}" + (f" ({', '.join(lines)})" if len(lines) > 1 else ""))
         db.add(p)
         db.flush()
-        link_previous(db, p, deal, c)
+        link_previous(db, p, deal, first)
         refresh_priority(db, p)
         created.append(p)
     return created
@@ -268,15 +296,22 @@ def team_load(db: Session) -> list[dict]:
 
 
 def scope_label(p: Pricing) -> str:
-    """'layer 1 · Cat XL', 'layer 1 · QS · Property + Casualty', 'layers 1 + 2 (bundle)', 'Motor TPL (part of layer 1)'."""
+    """'Cat XL · layers 1-3', 'QS · layer 1 · Property + Casualty', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL · layers 1-2)'."""
     items = sorted(p.scope, key=lambda s: s.layer) if p.scope else []
     if not items:
-        base = f"layer {p.layer} · {STRUCTURE_SHORT.get(p.structure, p.structure)}"
-    elif len(items) == 1:
-        lines = items[0].lines
-        base = f"layer {items[0].layer} · {STRUCTURE_SHORT.get(items[0].structure, items[0].structure)}" + (f" · {' + '.join(lines)}" if len(lines) > 1 else "")
+        base = f"{STRUCTURE_SHORT.get(p.structure, p.structure)} · layer {p.layer}"
     else:
-        base = f"layers {' + '.join(str(s.layer) for s in items)} (bundle)"
+        by_structure: dict[str, list[int]] = {}
+        for s in items:
+            by_structure.setdefault(s.structure, []).append(s.layer)
+        if len(by_structure) > 1:
+            base = f"{' + '.join(STRUCTURE_SHORT.get(k, k) for k in by_structure)} (bundle)"
+        else:
+            structure, layers = next(iter(by_structure.items()))
+            base = f"{STRUCTURE_SHORT.get(structure, structure)} · {layers_label(layers)}"
+            lines = list(dict.fromkeys(line for s in items for line in s.lines))
+            if len(lines) > 1 and not p.part:
+                base += f" · {' + '.join(lines)}"
     return f"{p.part} (part of {base})" if p.part else base
 
 

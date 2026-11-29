@@ -18,6 +18,9 @@ target_metadata = Base.metadata
 VERSION_TABLE = "alembic_version_triage"
 LEGACY_TABLE = "alembic_version"
 BASE_REVISION = "0001"
+# Tables of the IT service-desk app this one grew out of. Migrations 0001-0004 still create them
+# (the history is shared with that app), but no model maps them: autogenerate leaves them alone.
+LEGACY_IT_TABLES = {"tickets", "triage_results", "reviews", "kb_documents", "users", "messages"}
 
 
 def adopt_existing_database(connection) -> None:
@@ -49,7 +52,7 @@ def run_migrations_online() -> None:
     with engine.connect() as connection:
         adopt_existing_database(connection)
         context.configure(connection=connection, target_metadata=target_metadata, version_table=VERSION_TABLE,
-                          include_name=lambda name, type_, parent: not (type_ == "table" and name in {LEGACY_TABLE, VERSION_TABLE}))
+                          include_name=lambda name, type_, parent: not (type_ == "table" and name in {LEGACY_TABLE, VERSION_TABLE, *LEGACY_IT_TABLES}))
         with context.begin_transaction():
             context.run_migrations()
 

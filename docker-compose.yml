@@ -15,12 +15,11 @@ services:
     volumes:
       - ./backend:/app
       - ./contracts:/contracts
-      - ./data:/data:ro
     depends_on:
       db:
         condition: service_healthy
         required: false
-    healthcheck:  # healthy once migrations and the knowledge-base sync are done and the API answers
+    healthcheck:  # healthy once migrations and the deal data sync are done and the API answers
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
       interval: 3s
       timeout: 5s

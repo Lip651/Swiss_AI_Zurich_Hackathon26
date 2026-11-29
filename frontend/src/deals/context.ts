@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { DealPerson, DealRole } from '../api/types'
 
 export interface DealViewer {
-  /** The person the deal module is viewed as (demo stand-in for a login, separate from the IT desk's). */
+  /** The person the deal module is viewed as (demo stand-in for a login). */
   person: DealPerson | undefined
   role: DealRole
   setEmail: (email: string) => void

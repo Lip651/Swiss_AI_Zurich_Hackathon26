@@ -23,7 +23,7 @@ from app.deals.domain import COUNTRY_NAMES
 from app.deals.gate import eur
 from app.deals.schemas import BriefingOut, DealRules, ExtractedDeal, KnowledgeSource, TriageBriefing
 from app.models import Cedent, Deal, DealPerson
-from app.pipeline import llm
+from app import llm
 from app.schemas import ChatTurn
 
 _REF = re.compile(r"\[((?:D-\d+)|(?:G-[a-z0-9-]+))\]")

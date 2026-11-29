@@ -1,49 +1,34 @@
 # Backend
 
-FastAPI + SQLAlchemy 2 + Alembic + Pydantic v2 on PostgreSQL with pgvector. It runs the triage
-pipeline, the Copilot, the ticket lifecycle and messaging, and serves every route under `/api`.
-See the [root README](../README.md) for running the whole app, and the [wiki](../docs/wiki/Home.md)
-for how it works.
+FastAPI + SQLAlchemy 2 + Alembic + Pydantic v2 on PostgreSQL with pgvector. It runs the deal
+lifecycle (setup, gate, CUO triage, meetings), pricing, referral and offer, the AI features, and
+serves every route under `/api`. See the [root README](../README.md) for running the whole app, and
+the [wiki](../docs/wiki/Home.md) for how it works.
 
 ```
 app/
-  main.py             FastAPI app, routers, startup
+  main.py             FastAPI app, routers
   config.py           every setting (read from .env)
-  domain.py           fixed facts: 20 services, 11 teams, criticality, the priority matrix
-  schemas.py          the API contract (every request / response model)
-  models.py           database tables (tickets, triage_results, reviews, kb_documents, users, messages)
-  ingest.py           Jira record / email -> ticket; ticket -> text for the AI
-  chat.py             messaging helpers (channels, posting, escalation logging)
+  db.py               engine, sessions
+  models.py           database tables (deals, contracts, files, rules, people, cedents, guidelines,
+                      pricings, pricing scope, contract chat, notifications)
+  schemas.py          shared API models (health, model picker, chat turns)
+  llm.py              OpenAI / Azure / Apertus clients, model choice, embeddings
   api/
-    deps.py           who may do what (get_actor, can_manage, can_escalate, require_creator)
-    tickets.py        queue views, create (intake check), dispatch, work (start/wait/resume/done/hand back),
-                      reopen, de-escalate, delete
-    triage.py         run / stream / batch triage, the analyst's decision (approve, edit, reject)
-    knowledge.py      knowledge base, search, Copilot (chat stream)
-    insights.py       metrics, calibration, Impact + desk KPIs, challenge-set statistics, submission export
-    people.py         users, team workload
-    chat.py           channels, messages, AI-drafted escalations, directory
-    system.py         health, reference data, models, settings
-  pipeline/
-    pipeline.py       the steps in order, yielding live events for the walkthrough
-    retrieve.py       hybrid search (BM25 + pgvector), relevance filter (>= 40% similar)
-    classify.py       the AI reading: 3 votes, structured output, blind to staff values
-    rubric.py         facts -> impact, urgency, priority, 0-1 score
-    confidence.py     confidence, flags, routing, SLA
-    assignment.py     expert vs suggested specialist, workload
-    draft.py          resolution draft (or first steps when no past fix matches)
-    copilot.py        Copilot grounding: relevant sources, scope filter, app guide
-    intake_check.py   rejects New-ticket text that isn't a ticket
-    rules.py          team lookup, expert from the matched document
-    llm.py            OpenAI / Azure / Apertus clients, model choice
-  kb/
-    services.yaml     20 service cards      playbook.jsonl   21 real resolution notes
-    roster.yaml       people, roles, teams  sync.py / learn.py  load files / learn from done tickets
-  scripts/            import tickets, build playbook/roster, sync, export contract, seed_demo
+    deals.py          /api/deals: setup, gate, CUO decision, meetings, referral, offer, rules, dashboard
+    deal_ai.py        AI pre-fill, renewal matching, similar deals, triage briefing, Deal Copilot
+    deal_chat.py      the chat of each contract (underwriter + actuaries), notifications
+    pricing.py        the pricing lead's queue, assignment, the two actuaries' loop, due dates
+    system.py         health, available models
+    deps.py           model validation
+  deals/              lifecycle (domain.py), access, gate, priority, meetings, referral, offer, AI,
+                      knowledge (embeddings, unified wording), dashboard, schemas
+  pricing/            pricing loop (domain.py), access, assignment help, priority, scope, history
+                      matching, dashboard, schemas
+  kb/deals/           synthetic roster (people.yaml), cedents (cedents.yaml), guidelines.md
+  scripts/            sync_kb (runs on start), seed_deals, seed_pricing, export_openapi
 alembic/versions/     migrations (own version table: alembic_version_triage)
-migrations_sql/       the same migrations as plain SQL for the Supabase SQL editor, snapshot, rollback
-tests/                pytest (57 tests: domain, rubric, confidence, llm, ingest, chat, contract,
-                      work + permissions, retrieval, intake + KPIs)
+tests/                pytest: deals, pricing, deal AI, llm, contract
 ```
 
 ## Common tasks
@@ -51,11 +36,11 @@ tests/                pytest (57 tests: domain, rubric, confidence, llm, ingest,
 ```bash
 make test                                   # backend tests + frontend lint/build
 docker compose exec backend pytest -q       # backend tests only
-make contract                               # after changing schemas.py or a route
+make contract                               # after changing a schema or a route
 make migration m="describe the change"      # after changing models.py
-make seed-demo / make clear-demo            # simulated 4-week history
+make seed-deals / make clear-deals          # synthetic demo deals and pricing history
 ```
 
-The backend runs `alembic upgrade head` and syncs the knowledge base and roster on every start.
-Details: [Development workflow](../docs/wiki/12-Development-Workflow.md),
-[API reference](../docs/wiki/09-API-Reference.md), [Configuration](../docs/wiki/11-Configuration.md).
+The backend runs `alembic upgrade head` and loads the deal roster, cedents and guidelines on every
+start. Details: [Development workflow](../docs/wiki/05-Development-Workflow.md),
+[Configuration](../docs/wiki/04-Configuration.md).

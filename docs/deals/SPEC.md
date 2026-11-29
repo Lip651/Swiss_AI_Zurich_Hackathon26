@@ -1,8 +1,6 @@
 # Reinsurance deal triage: agreed specification
 
-A new module next to the existing IT service-desk triage. **The service-desk code stays in place**
-(hidden from the navigation, reachable later); its prioritization ideas are reused.
-All demo data is **synthetic**.
+Triage of reinsurance deals, from submission to "Ready for pricing". All demo data is **synthetic**.
 
 ## Roles
 
@@ -103,8 +101,7 @@ a new round: any ad-hoc slot is cleared.
    see, citing [D-123] / [G-...]; refuses anything that isn't underwriting work. When a deal is open, the
    search also uses what the deal is about.
 
-Deal knowledge is stored apart from the IT knowledge base, so it never reaches the IT Copilot (which
-now only runs on the IT screens). All data sent to the model is synthetic.
+All data sent to the model is synthetic.
 
 ## Demo roster and dashboard
 
@@ -119,7 +116,7 @@ completed, the criteria that fire most.
 | 1. Workflow core | Tables, roles and visibility, gate, priority, lifecycle, CUO decision, file upload, admin rules page, synthetic demo deals, deal list and deal screen | Done |
 | 2. CUO side | Weekly 1:1 agendas per underwriter, "deadline before the meeting" flag, ad-hoc slots, editable weekly slots | Done |
 | 3. AI | Setup pre-fill from a broker email, renewal matching (cedent + deal name, embeddings support), similar deals, triage briefing, Copilot | Done |
-| 4. Dashboard and docs | KPIs dashboard, user guide ([wiki page 17](../wiki/17-Reinsurance-Deal-Triage.md)) | Done |
+| 4. Dashboard and docs | KPIs dashboard, user guide ([wiki page 1](../wiki/01-Reinsurance-Deal-Triage.md)) | Done |
 
 ## Where the code lives
 
@@ -140,5 +137,3 @@ completed, the criteria that fire most.
 | `backend/app/scripts/seed_deals.py` | Synthetic demo deals (`make seed-deals`, `make clear-deals`) |
 | `backend/tests/test_deals.py` | Tests for the gate, priority, lifecycle and access |
 | `frontend/src/deals/` | The deal screens (served at `/deals`) |
-
-The IT service desk is unchanged and still reachable at `/queue` (link at the bottom of the sidebar).

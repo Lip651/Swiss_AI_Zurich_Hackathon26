@@ -3,7 +3,7 @@ from fastapi import HTTPException
 
 from app.api.deps import validate_model
 from app.config import settings
-from app.pipeline import llm
+from app import llm
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-# 18 · Pricing
+# 2 · Pricing
 
 After triage, every contract of a deal that is **Triage completed · Ready for pricing** is priced by
 the pricing team. A contract is **all the layers of one structure** (a Cat XL with three layers is one

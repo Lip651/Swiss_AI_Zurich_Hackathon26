@@ -1,13 +1,12 @@
-# 17 · Reinsurance deal triage
+# 1 · Reinsurance deal triage
 
-A second module, next to the IT service desk: reinsurance **deals** (the equivalent of tickets) go
-through a **submission setup**, a fixed-rules **gate**, and when needed a **triage with the CUO**,
+Reinsurance **deals** go through a **submission setup**, a fixed-rules **gate**, and when needed a **triage with the CUO**,
 until they are **ready for pricing**. The agreed requirements are in
 [docs/deals/SPEC.md](../deals/SPEC.md); this page is the guide to using it.
 
 All people, cedents, brokers, guidelines and deals are **synthetic**. The AI features send deal text
 to the configured model (OpenAI by default), so use real deal data only with a provider your company
-has approved (for example Azure OpenAI in your own tenant, see [Configuration](11-Configuration.md)).
+has approved (for example Azure OpenAI in your own tenant, see [Configuration](04-Configuration.md)).
 
 ![The CUO's triage queue](../images/deals/queue.png)
 
@@ -18,9 +17,7 @@ make up-local        # start everything (keep this terminal open)
 make seed-deals      # in a second terminal, once: 80 synthetic deals over the past 8 weeks
 ```
 
-Open **http://localhost:5173**: it opens the deal module. The IT service desk is at
-**http://localhost:5173/queue** (link at the bottom of either sidebar). `make clear-deals` removes the
-demo deals; deals people create are never touched. Without an AI key everything except the AI
+Open **http://localhost:5173**. `make clear-deals` removes the demo deals; deals people create are never touched. Without an AI key everything except the AI
 features works, and the briefing falls back to a rule-based version.
 
 ## Who does what
@@ -52,7 +49,7 @@ flowchart LR
 
 "Ready for pricing" hands every contract to the **Pricing section**; once all are priced the deal goes
 through **referral** (CUO or underwriter) to the **offer** (quote, FOTs, write, signed line, SAP): see
-[Pricing](18-Pricing.md).
+[Pricing](02-Pricing.md).
 
 ## A five-minute demo
 
@@ -127,8 +124,7 @@ The AI reads and drafts; the gate and the CUO decide.
 | **Deal Copilot** | The guidelines (`backend/app/kb/deals/guidelines.md`) and the deals the asker may see | Cites sources, says so when nothing matches, refuses off-topic questions |
 
 Every text the AI searches (deals, guidelines, questions) is put in the same unified wording first, so
-"Motor Excess of Loss" and "Motor XL" are the same thing everywhere. Deal knowledge is stored apart
-from the IT knowledge base, so it never reaches the IT Copilot.
+"Motor Excess of Loss" and "Motor XL" are the same thing everywhere.
 
 ![Deal Copilot](../images/deals/copilot.png)
 
@@ -158,4 +154,4 @@ These files load when the backend starts. Where the code lives: [SPEC.md](../dea
 - No login: the persona switcher stands in for it, and the backend trusts the email it is sent.
 - One currency table and one time zone (Zurich) for the whole module.
 - Ad-hoc slots don't check for clashes or length.
-- What happens after "Ready for pricing" is described in [Pricing](18-Pricing.md).
+- What happens after "Ready for pricing" is described in [Pricing](02-Pricing.md).

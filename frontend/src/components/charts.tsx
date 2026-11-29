@@ -1,4 +1,4 @@
-// Small SVG chart kit for the Impact dashboard (no chart library).
+// Small SVG chart kit for the deal and pricing dashboards (no chart library).
 // Marks follow the dataviz spec: 2px lines + 10% area wash, <=24px columns with 4px
 // rounded tops and 2px surface gaps, hairline solid grid, crosshair + tooltip on lines,
 // per-column tooltips, legends for 2+ series. Series colors come from SERIES (validated).
@@ -129,12 +129,12 @@ export function LineChart({ days, values, color = SERIES[0], format, label, maxY
 }
 
 /** Stacked daily columns for 2-3 series, per-column tooltip, optional table view. */
-export function StackedColumns({ days, series, label = 'Tickets triaged per day by route', unit = 'tickets' }: {
+export function StackedColumns({ days, series, label, unit }: {
   days: string[]
   series: { label: string; color: string; values: number[] }[]
-  /** Accessible name of the chart, and the unit in the tooltip (defaults: the IT Impact dashboard). */
-  label?: string
-  unit?: string
+  /** Accessible name of the chart, and the unit in the tooltip. */
+  label: string
+  unit: string
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)

@@ -1,8 +1,7 @@
-// Shell of the reinsurance deal module: its own sidebar and "View as" switcher. The IT service desk
-// lives on unchanged at /queue and is one click away (bottom of the sidebar).
-import { ArrowLeftRight, BarChart3, Calculator, CalendarDays, Check, ChevronDown, FilePlus2, Inbox, Landmark, SlidersHorizontal, Sparkles, X, type LucideIcon } from 'lucide-react'
+// Shell of the reinsurance deal app: sidebar, header and "View as" switcher.
+import { BarChart3, Calculator, CalendarDays, Check, ChevronDown, FilePlus2, Inbox, Landmark, SlidersHorizontal, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useDealPeople, useDeals, useMeetings } from '../api/dealHooks'
 import { usePricings } from '../api/pricingHooks'
 import type { DealRole } from '../api/types'
@@ -145,9 +144,6 @@ export default function DealsLayout() {
               {badge === 'pricing' && <PricingBadge />}
             </NavLink>
           ))}
-          <Link to="/queue" className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:bg-ink-2/70 hover:text-white">
-            <ArrowLeftRight size={15} />Switch to the IT service desk
-          </Link>
         </nav>
         <div className="border-t border-ink-3 px-5 py-3.5 text-xs">
           <p className="truncate font-medium text-white">{person?.name ?? '…'}</p>
@@ -174,7 +170,6 @@ export default function DealsLayout() {
             <NavLink key={to} to={to} end={end}
               className={({ isActive }) => `rounded-md px-2.5 py-1 text-sm whitespace-nowrap ${isActive ? 'bg-accent-soft text-accent' : 'text-muted'}`}>{label}</NavLink>
           ))}
-          <Link to="/queue" className="rounded-md px-2.5 py-1 text-sm whitespace-nowrap text-muted">IT desk</Link>
         </nav>
         <main className="mx-auto w-full max-w-[1500px] flex-1 p-4 md:p-6"><Outlet /></main>
       </div>

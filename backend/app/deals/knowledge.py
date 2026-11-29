@@ -1,7 +1,5 @@
 """Deal knowledge for the AI features: embeddings, renewal matching, similar deals, Copilot retrieval.
 
-Kept apart from the IT knowledge base (kb_documents), so deal data never reaches the IT Copilot.
-
 - Every deal has two embeddings: its identity ("cedent - deal name", for renewal matching) and its
   content (the whole deal as text, for similar deals and the Copilot). They are refreshed lazily:
   before any AI lookup, deals whose text changed since they were embedded are re-embedded.
@@ -27,7 +25,7 @@ from app.deals.domain import CLOSED, COUNTRY_NAMES, STRUCTURE_LABELS
 from app.deals.gate import eur
 from app.deals.schemas import KnowledgeSource
 from app.models import Deal, DealGuideline, DealPerson
-from app.pipeline import llm
+from app import llm
 
 SIMILAR_MIN = 0.55      # content similarity floor for "similar deals"
 GUIDELINE_MIN = 0.30    # a guideline section must be at least this close to the question

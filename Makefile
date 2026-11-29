@@ -1,4 +1,4 @@
-.PHONY: help up up-local down logs contract test migration migrate import-challenge build-playbook seed-demo clear-demo seed-deals clear-deals
+.PHONY: help up up-local down logs contract test migration migrate seed-deals clear-deals
 
 help: ## List commands
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -28,19 +28,6 @@ migration: ## Create a DB migration after editing models.py: make migration m="a
 
 migrate: ## Apply migrations
 	docker compose run --rm backend alembic upgrade head
-
-import-challenge: ## Load the 20 challenge tickets into the DB
-	docker compose exec backend sh -c 'python -m app.scripts.import_tickets /data/raw/jira_hackathon_blind_eval_challenge_*.json --source challenge'
-
-build-playbook: ## Rebuild the playbook from training data and reload the KB
-	docker compose exec backend python -m app.scripts.build_playbook /data/jira_first_20000_requested_fields_synthetic.json
-	docker compose exec backend python -m app.scripts.sync_kb
-
-seed-demo: ## (Re)create 4 weeks of SIMULATED desk history for demos (tickets, reviews, chat)
-	docker compose exec backend python -m app.scripts.seed_demo
-
-clear-demo: ## Remove the simulated demo history (real tickets are untouched)
-	docker compose exec backend python -m app.scripts.seed_demo --clear
 
 seed-deals: ## (Re)create the SYNTHETIC reinsurance demo deals
 	docker compose exec backend python -m app.scripts.seed_deals

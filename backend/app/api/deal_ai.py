@@ -28,7 +28,7 @@ from app.deals.schemas import (
     SimilarDeal,
 )
 from app.models import Deal
-from app.pipeline import llm
+from app import llm
 
 router = APIRouter(prefix="/deals", tags=["deal ai"])
 

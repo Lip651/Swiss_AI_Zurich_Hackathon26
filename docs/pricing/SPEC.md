@@ -207,7 +207,7 @@ Offer -- quote (optional: date, quoted share per contract, note; no prices)
 |---|---|---|
 | 1. Pricing core | Actuaries and the lead function, a pricing per contract (automatic), pricing due date, priority with complexity, the two-actuary loop with timestamps, in-app notifications, pricing queue and screen, pricing status on the deal page, 3 years of simulated history | Done |
 | 2. Assignment help | Ranked first actuaries and reviewers with reasons, team workload, earlier pricing found by renewal link / name / embeddings (lead can relink), type reason | Done |
-| 3. Dashboard and docs | Pricing dashboard (open work, on time, durations by type, monthly), pricing weights on the rules page, user guide ([wiki page 18](../wiki/18-Pricing.md)) | Done |
+| 3. Dashboard and docs | Pricing dashboard (open work, on time, durations by type, monthly), pricing weights on the rules page, user guide ([wiki page 2](../wiki/02-Pricing.md)) | Done |
 | 4. Pricing scope | Contract lines, merge and split by the first actuary (parts can name their lines), completion per contract, scope-aware history, complexity and suggestions | Done |
 | 5. Referral | Referral gate (placeholders), CUO or underwriter decision, repricing rounds re-prioritised by the lead, offer status | Done |
 | 6. Offer | Quote, FOTs (offer deadline), repricing per FOTs (referral again or not), write, signed / not taken up, SAP export and confirmation | Done |

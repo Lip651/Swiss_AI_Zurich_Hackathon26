@@ -15,7 +15,7 @@ PricingView = Literal["queue", "mine", "review", "all"]  # whose pricings (queue
 # The status filter of the pricing list: one status, every open one, or everything
 PricingStatusFilter = Literal["open", "any", "to_assign", "repricing", "assigned", "in_progress", "completed"]
 PreviousMatch = Literal["renewal", "name", "embedding", "manual"]
-NotificationKind = Literal["pricing_assigned", "pricing_handed_over", "pricing_ready", "deal_priced", "pricing_lead", "referral", "repricing", "offer", "chat"]
+NotificationKind = Literal["pricing_assigned", "pricing_handed_over", "pricing_ready", "deal_priced", "pricing_lead", "referral", "repricing", "offer", "chat", "message", "escalation"]
 
 
 class ORM(BaseModel):

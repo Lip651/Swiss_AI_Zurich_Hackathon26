@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Download, FileUp, Gavel, History, Paperclip, Send, Trash2, UserCheck, XCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Download, FileUp, Gavel, History, MessageSquare, Paperclip, Send, Trash2, UserCheck, XCircle } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -16,6 +16,7 @@ import DealPricingCard from '../pricing/DealPricingCard'
 import OfferCard from '../OfferCard'
 import ReferralCard from '../ReferralCard'
 import ContractChatCard from '../ContractChat'
+import MessageDialog from '../MessageDialog'
 import { contractGroups, layersLabel } from '../contracts'
 
 const fieldsOf = (d: DealDetail): DealFields => ({
@@ -297,6 +298,7 @@ export default function DealPage() {
   const { data: deal, isLoading, error } = useDeal(dealId, person?.email)
   const update = useUpdateDeal()
   const { setDeal } = useDealCopilot()
+  const [messaging, setMessaging] = useState(false)
   // The Copilot answers about the deal on screen.
   const shownId = deal?.id
   const shownNumber = deal?.number
@@ -323,8 +325,9 @@ export default function DealPage() {
       <PageHeader
         title={<>{deal.cedent} · {deal.name}</>}
         subtitle={<>#{deal.number} · UWY {deal.underwriting_year ?? '–'} · Underwriter <PersonName email={deal.underwriter} you={person.email} /> · created by <PersonName email={deal.created_by} />{deal.source === 'demo' && ' · synthetic demo deal'}</>}
-        actions={<DealStatusPill deal={deal} />}
+        actions={<div className="flex items-center gap-3"><Button variant="secondary" icon={<MessageSquare size={14} />} onClick={() => setMessaging(true)}>Message / escalate</Button><DealStatusPill deal={deal} /></div>}
       />
+      {messaging && <MessageDialog deal={deal} onClose={() => setMessaging(false)} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-5">
           <OfferCard key={`offer-${deal.status}`} deal={deal} />

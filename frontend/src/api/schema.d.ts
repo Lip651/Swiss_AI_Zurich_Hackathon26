@@ -1020,6 +1020,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Channels
+         * @description The viewer's team channels, then their direct conversations (most recent first).
+         */
+        get: operations["list_channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Messages */
+        get: operations["list_messages"];
+        put?: never;
+        /**
+         * Send Message
+         * @description Members write in a channel. A message about a deal needs every member to be allowed to see the deal;
+         *     an escalation must be about a deal and is recorded in the deal's activity.
+         */
+        post: operations["send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Message
+         * @description AI-drafted escalation or question about a deal, to a person or a channel. The sender reviews and sends it.
+         */
+        post: operations["draft_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Workload
+         * @description Everyone's open work. Counts cover the whole team; deal names only the deals the viewer may see.
+         */
+        get: operations["team_workload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Knowledge Overview */
+        get: operations["knowledge_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Knowledge Search
+         * @description Exactly what the Deal Copilot would retrieve for this question, as the admin.
+         */
+        post: operations["knowledge_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Knowledge Sync
+         * @description Reload the roster, the cedents and the guidelines from their files, and embed what changed.
+         */
+        post: operations["knowledge_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1082,6 +1238,28 @@ export interface components {
              */
             completed_30d: number;
         };
+        /** ActuaryWorkload */
+        ActuaryWorkload: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Is Pricing Lead */
+            is_pricing_lead: boolean;
+            /** Capacity */
+            capacity: number;
+            /** Open First */
+            open_first: number;
+            /** Open Review */
+            open_review: number;
+            /**
+             * Load
+             * @description (open as first + 0.5 x open reviews) / capacity
+             */
+            load: number;
+            /** Completed 30D */
+            completed_30d: number;
+        };
         /** AdhocSlot */
         AdhocSlot: {
             /**
@@ -1114,6 +1292,23 @@ export interface components {
              * @description Best reviewers first (never the first actuary); not needed for a roll-forward
              */
             reviewer: components["schemas"]["ActuaryCandidate"][];
+        };
+        /** AssistantLoad */
+        AssistantLoad: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /**
+             * In Setup
+             * @description Deals they created that are still received or in setup
+             */
+            in_setup: number;
+            /**
+             * Created 30D
+             * @description Deals they created in the last 30 days
+             */
+            created_30d: number;
         };
         /** Body_upload_deal_file */
         Body_upload_deal_file: {
@@ -1162,6 +1357,33 @@ export interface components {
             tier: "key" | "standard" | "other";
             /** Watch List */
             watch_list: boolean;
+        };
+        /** ChannelOut */
+        ChannelOut: {
+            /**
+             * Id
+             * @description office:<CC>, team:pricing, team:underwriting or dm:<email>|<email>
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "office" | "team" | "dm";
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Members */
+            members: string[];
+            /** Message Count */
+            message_count: number;
+            /**
+             * Unread
+             * @description Messages by others since the viewer last read the channel
+             */
+            unread: number;
+            last_message?: components["schemas"]["MessageOut"] | null;
         };
         /** ChatMessageIn */
         ChatMessageIn: {
@@ -2434,6 +2656,50 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** DraftOut */
+        DraftOut: {
+            /** Channel */
+            channel: string;
+            /** Recipient Label */
+            recipient_label: string;
+            /** Body */
+            body: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "message" | "escalation";
+            /**
+             * Model
+             * @description The model that wrote it, or 'heuristic' for the template
+             */
+            model: string;
+        };
+        /** DraftRequest */
+        DraftRequest: {
+            /**
+             * By
+             * @description Email of the person writing
+             */
+            by: string;
+            /**
+             * Deal Id
+             * Format: uuid
+             */
+            deal_id: string;
+            /**
+             * To
+             * @description A person's email or a channel id (office:<CC>, team:...)
+             */
+            to: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "escalate" | "question";
+            /** Model */
+            model?: string | null;
+        };
         /**
          * ExtractedContract
          * @description One contract as read from the submission. Every field may be null when the text doesn't say.
@@ -2621,6 +2887,17 @@ export interface components {
              */
             disabled: ("limit_size" | "premium_size" | "new_cedent" | "watch_list_cedent" | "new_broker" | "triage_line" | "sanctioned_territory" | "cat_territory" | "multi_year" | "unlimited_reinstatements" | "retro" | "guideline_deviation")[];
         };
+        /** GuidelineOut */
+        GuidelineOut: {
+            /** Ref Id */
+            ref_id: string;
+            /** Title */
+            title: string;
+            /** Content */
+            content: string;
+            /** Embedded */
+            embedded: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2649,6 +2926,42 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** KnowledgeOverview */
+        KnowledgeOverview: {
+            /** Guidelines */
+            guidelines: components["schemas"]["GuidelineOut"][];
+            /**
+             * Guidelines File
+             * @description Where the guidelines live (edit it, then re-sync)
+             */
+            guidelines_file: string;
+            /** Embeddings Configured */
+            embeddings_configured: boolean;
+            /** Deals */
+            deals: number;
+            /** Deals Embedded */
+            deals_embedded: number;
+            /**
+             * Deals Stale
+             * @description Deals whose text changed since they were embedded (refreshed on the next AI lookup)
+             */
+            deals_stale: number;
+            /** Pricings */
+            pricings: number;
+            /** Pricings Embedded */
+            pricings_embedded: number;
+            /** People */
+            people: number;
+            /** Cedents */
+            cedents: number;
+        };
+        /** KnowledgeSearch */
+        KnowledgeSearch: {
+            /** By */
+            by: string;
+            /** Query */
+            query: string;
+        };
         /**
          * KnowledgeSource
          * @description Something the AI was given and may cite: a past deal ([D-123]) or a guideline section ([G-slug]).
@@ -2675,6 +2988,22 @@ export interface components {
             similarity?: number | null;
             /** Deal Id */
             deal_id?: string | null;
+        };
+        /** KnowledgeSyncIn */
+        KnowledgeSyncIn: {
+            /** By */
+            by: string;
+        };
+        /** KnowledgeSyncOut */
+        KnowledgeSyncOut: {
+            /** People */
+            people: number;
+            /** Cedents */
+            cedents: number;
+            /** Guidelines */
+            guidelines: number;
+            /** Deals Embedded */
+            deals_embedded: number;
         };
         /** LlmModels */
         LlmModels: {
@@ -2730,6 +3059,76 @@ export interface components {
              */
             weekly: components["schemas"]["UnderwriterMeeting"][];
         };
+        /** MessageCreate */
+        MessageCreate: {
+            /**
+             * By
+             * @description Email of the person writing
+             */
+            by: string;
+            /**
+             * Channel
+             * @description A channel id; for a new direct message use dm:<your email>|<their email>
+             */
+            channel: string;
+            /** Body */
+            body: string;
+            /**
+             * Kind
+             * @default message
+             * @enum {string}
+             */
+            kind: "message" | "escalation";
+            /**
+             * Deal Id
+             * @description The deal the message is about (required for an escalation)
+             */
+            deal_id?: string | null;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Channel */
+            channel: string;
+            /** Sender */
+            sender: string;
+            /** Sender Name */
+            sender_name: string;
+            /** Sender Role */
+            sender_role?: ("assistant" | "underwriter" | "cuo" | "admin" | "actuary") | null;
+            /** Body */
+            body: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "message" | "escalation";
+            /** Deal Id */
+            deal_id?: string | null;
+            /** Deal Number */
+            deal_number?: number | null;
+            /**
+             * Deal Title
+             * @description 'Cedent · deal name' of the deal the message is about
+             */
+            deal_title?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MessagesRead */
+        MessagesRead: {
+            /** By */
+            by: string;
+            /** Channel */
+            channel: string;
+        };
         /** ModelOption */
         ModelOption: {
             /**
@@ -2777,7 +3176,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pricing_assigned" | "pricing_handed_over" | "pricing_ready" | "deal_priced" | "pricing_lead" | "referral" | "repricing" | "offer" | "chat";
+            kind: "pricing_assigned" | "pricing_handed_over" | "pricing_ready" | "deal_priced" | "pricing_lead" | "referral" | "repricing" | "offer" | "chat" | "message" | "escalation";
             /** Title */
             title: string;
             /** Body */
@@ -3704,6 +4103,15 @@ export interface components {
              */
             lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
         };
+        /** TeamWorkload */
+        TeamWorkload: {
+            /** Underwriters */
+            underwriters: components["schemas"]["UnderwriterLoad"][];
+            /** Assistants */
+            assistants: components["schemas"]["AssistantLoad"][];
+            /** Actuaries */
+            actuaries: components["schemas"]["ActuaryWorkload"][];
+        };
         /**
          * TriageBriefing
          * @description A one-page note for the CUO's triage discussion. Cites [D-n] deals and [G-x] guidelines it was given.
@@ -3752,6 +4160,61 @@ export interface components {
              */
             median_total_hours: number | null;
         };
+        /** UnderwriterLoad */
+        UnderwriterLoad: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Countries */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Setup
+             * @description Received or in setup
+             */
+            setup: number;
+            /**
+             * Triage
+             * @description Waiting for the gate decision: triage required or not required
+             */
+            triage: number;
+            /**
+             * Pricing
+             * @description Ready for pricing
+             */
+            pricing: number;
+            /** Referral */
+            referral: number;
+            /** Offer */
+            offer: number;
+            /**
+             * Active
+             * @description All of the above
+             */
+            active: number;
+            /**
+             * Due 7D
+             * @description Active deals whose deadline is within the next 7 days
+             */
+            due_7d: number;
+            /**
+             * Overdue
+             * @description Active deals past their deadline
+             */
+            overdue: number;
+            /**
+             * Flagged
+             * @description Deals whose deadline comes before their triage meeting
+             */
+            flagged: number;
+            /** Next Deadline */
+            next_deadline: string | null;
+            /**
+             * Deals
+             * @description The active deals the viewer may see, soonest deadline first
+             */
+            deals: components["schemas"]["WorkloadDeal"][];
+        };
         /** UnderwriterMeeting */
         UnderwriterMeeting: {
             underwriter: components["schemas"]["DealPersonOut"];
@@ -3799,6 +4262,32 @@ export interface components {
              * @description Deals that became ready for pricing that week
              */
             ready: number;
+        };
+        /** WorkloadDeal */
+        WorkloadDeal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Cedent */
+            cedent: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up";
+            /**
+             * Deadline
+             * @description The offer deadline at the offer, else the quote deadline
+             */
+            deadline: string | null;
+            /** Priority Score */
+            priority_score: number | null;
         };
     };
     responses: never;
@@ -5705,6 +6194,295 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channels: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages: {
+        parameters: {
+            query: {
+                as_user: string;
+                channel: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessagesRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_workload: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamWorkload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    knowledge_overview: {
+        parameters: {
+            query: {
+                as_user: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    knowledge_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSource"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    knowledge_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeSyncIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSyncOut"];
                 };
             };
             /** @description Validation Error */

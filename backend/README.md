@@ -11,13 +11,15 @@ app/
   config.py           every setting (read from .env)
   db.py               engine, sessions
   models.py           database tables (deals, contracts, files, rules, people, cedents, guidelines,
-                      pricings, pricing scope, contract chat, notifications)
+                      pricings, pricing scope, contract chat, messages, notifications)
   schemas.py          shared API models (health, model picker, chat turns)
   llm.py              OpenAI / Azure / Apertus clients, model choice, embeddings
   api/
     deals.py          /api/deals: setup, gate, CUO decision, meetings, referral, offer, rules, dashboard
     deal_ai.py        AI pre-fill, renewal matching, similar deals, triage briefing, Deal Copilot
     deal_chat.py      the chat of each contract (underwriter + actuaries), notifications
+    messages.py       team channels, direct messages, AI-drafted escalations about a deal
+    team.py           team workload, knowledge base screen (admin)
     pricing.py        the pricing lead's queue, assignment, the two actuaries' loop, due dates
     system.py         health, available models
     deps.py           model validation
@@ -28,7 +30,7 @@ app/
   kb/deals/           synthetic roster (people.yaml), cedents (cedents.yaml), guidelines.md
   scripts/            sync_kb (runs on start), seed_deals, seed_pricing, export_openapi
 alembic/versions/     migrations (version table: alembic_version_reinsurance)
-tests/                pytest: deals, pricing, deal AI, llm, contract
+tests/                pytest: deals, pricing, deal AI, messages and workload, llm, contract
 ```
 
 ## Common tasks

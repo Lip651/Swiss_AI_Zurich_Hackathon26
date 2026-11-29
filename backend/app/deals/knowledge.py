@@ -104,6 +104,11 @@ def _hash(deal: Deal) -> str:
     return hashlib.sha256(f"{identity_text(deal)}\n{content_text(deal)}".encode()).hexdigest()
 
 
+def is_stale(deal: Deal) -> bool:
+    """Embedded, but its text changed since (re-embedded on the next AI lookup)."""
+    return deal.embedded_hash is not None and _hash(deal) != deal.embedded_hash
+
+
 def refresh_embeddings(db: Session) -> int:
     """Re-embed deals whose text changed since they were last embedded (one batched call). Returns how many."""
     if not settings.embeddings_configured:

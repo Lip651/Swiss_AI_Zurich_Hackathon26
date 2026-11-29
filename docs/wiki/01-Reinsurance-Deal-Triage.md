@@ -128,6 +128,32 @@ Every text the AI searches (deals, guidelines, questions) is put in the same uni
 
 ![Deal Copilot](../images/deals/copilot.png)
 
+## Messages
+
+**Messages** in the sidebar: a channel for your country office (its underwriters, the assistants, the
+CUO), the **Pricing team**, **Underwriting** (everyone), and direct messages ("New direct message…").
+The sidebar shows how many messages you haven't read; direct messages and escalations also reach the
+bell.
+
+On a deal, **Message / escalate** writes to a person or a channel about that deal: pick the recipient,
+choose *Escalation* or *Question*, click **Draft with AI** (it uses the deal's status, deadline, triage
+reasons and setup; a template when no model is available), edit, send. The message links to the deal,
+an escalation is noted in the deal's activity, and you can only send it to people who may see the deal.
+
+## Team workload
+
+**Team workload**: every underwriter's active deals by phase, how many are due within 7 days, overdue,
+or flagged (deadline before the triage meeting), and the next deadline; click a row for the deals
+themselves (those you may see). Below: the actuaries' open pricings and reviews against capacity, and
+the assistants' deals still in setup.
+
+## Knowledge base (admin)
+
+**Knowledge base**: the guideline sections the Copilot cites (green tick = embedded), how many deals and
+pricings are embedded, and **Test a question** to see exactly what the Copilot would be given. After
+editing `backend/app/kb/deals/guidelines.md`, `people.yaml` or `cedents.yaml`, click **Re-sync from
+files** (no restart needed).
+
 ## Dashboard
 
 ![Deal dashboard](../images/deals/dashboard.png)

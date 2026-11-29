@@ -1,8 +1,8 @@
-"""initial reinsurance schema (deals, pricing, referral, offer, contract chat, notifications)
+"""initial reinsurance schema (deals, pricing, referral, offer, contract chat, messages, notifications)
 
 Revision ID: 0001
 Revises: 
-Create Date: 2026-11-29 08:56:40.517189
+Create Date: 2026-11-29 15:49:39.571376
 """
 from typing import Sequence, Union
 
@@ -33,6 +33,12 @@ def upgrade() -> None:
     sa.Column('content', sa.Text(), nullable=False),
     sa.Column('embedding', pgvector.sqlalchemy.vector.VECTOR(dim=1536), nullable=True),
     sa.PrimaryKeyConstraint('ref_id')
+    )
+    op.create_table('deal_message_reads',
+    sa.Column('person', sa.String(length=120), nullable=False),
+    sa.Column('channel', sa.String(length=300), nullable=False),
+    sa.Column('read_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.PrimaryKeyConstraint('person', 'channel')
     )
     op.create_table('deal_people',
     sa.Column('email', sa.String(length=120), nullable=False),
@@ -179,6 +185,20 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_deal_files_deal_id'), 'deal_files', ['deal_id'], unique=False)
+    op.create_table('deal_messages',
+    sa.Column('id', sa.Uuid(), server_default=sa.text('gen_random_uuid()'), nullable=False),
+    sa.Column('channel', sa.String(length=300), nullable=False),
+    sa.Column('sender', sa.String(length=120), nullable=False),
+    sa.Column('body', sa.Text(), nullable=False),
+    sa.Column('kind', sa.String(length=20), server_default='message', nullable=False),
+    sa.Column('deal_id', sa.Uuid(), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['deal_id'], ['deals.id'], ondelete='SET NULL'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_deal_messages_channel'), 'deal_messages', ['channel'], unique=False)
+    op.create_index(op.f('ix_deal_messages_created_at'), 'deal_messages', ['created_at'], unique=False)
+    op.create_index(op.f('ix_deal_messages_deal_id'), 'deal_messages', ['deal_id'], unique=False)
     op.create_table('pricings',
     sa.Column('id', sa.Uuid(), server_default=sa.text('gen_random_uuid()'), nullable=False),
     sa.Column('number', sa.Integer(), sa.Identity(always=False), nullable=False),
@@ -299,6 +319,10 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_pricings_cedent_country'), table_name='pricings')
     op.drop_index(op.f('ix_pricings_cedent'), table_name='pricings')
     op.drop_table('pricings')
+    op.drop_index(op.f('ix_deal_messages_deal_id'), table_name='deal_messages')
+    op.drop_index(op.f('ix_deal_messages_created_at'), table_name='deal_messages')
+    op.drop_index(op.f('ix_deal_messages_channel'), table_name='deal_messages')
+    op.drop_table('deal_messages')
     op.drop_index(op.f('ix_deal_files_deal_id'), table_name='deal_files')
     op.drop_table('deal_files')
     op.drop_index(op.f('ix_deal_contracts_deal_id'), table_name='deal_contracts')
@@ -313,6 +337,7 @@ def downgrade() -> None:
     op.drop_table('deals')
     op.drop_table('deal_rules')
     op.drop_table('deal_people')
+    op.drop_table('deal_message_reads')
     op.drop_table('deal_guidelines')
     op.drop_table('cedents')
     # ### end Alembic commands ###

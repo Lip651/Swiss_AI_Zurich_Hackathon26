@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
 from app import __version__
-from app.api import deal_ai, deal_chat, deals, pricing, system
+from app.api import deal_ai, deal_chat, deals, messages, pricing, system, team
 from app.config import settings
 
 
@@ -29,6 +29,6 @@ app.add_middleware(
 # Every route lives under /api so the frontend dev proxy and any deployment
 # can forward a single prefix.
 api = APIRouter(prefix="/api")
-for module in (system, deal_ai, deal_chat, deals, pricing):  # deal_ai before deals
+for module in (system, deal_ai, deal_chat, deals, pricing, messages, team):  # deal_ai before deals
     api.include_router(module.router)
 app.include_router(api)

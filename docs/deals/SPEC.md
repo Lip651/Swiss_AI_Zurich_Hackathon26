@@ -103,6 +103,31 @@ a new round: any ad-hoc slot is cleared.
 
 All data sent to the model is synthetic.
 
+## Messages, team workload, knowledge base
+
+Reinsurance versions of the service-desk features of the same names.
+
+- **Messages.** Team channels and direct messages; only members read and write a channel.
+  - One channel per **country office** (its underwriters, the assistants, the CUO), the **pricing team**
+    (actuaries, the CUO) and **underwriting** (everyone). The admin is in every team channel.
+  - **Direct messages** between any two people on the roster.
+  - **About a deal:** "Message / escalate" on a deal sends a message that links to it, to a person or
+    a channel. Every recipient must be allowed to see the deal (an underwriter of another office can't
+    be sent one). An **escalation** is recorded in the deal's activity. The AI drafts the text from the
+    deal's facts (status, deadline, triage reasons, setup), with a template when no model is available;
+    the sender edits it and sends.
+  - Unread counts per channel and in the sidebar. Direct messages and escalations also go to the bell;
+    team-channel messages don't (they would drown it).
+- **Team workload.** For everyone: each underwriter's active deals by phase (setup, gate decided,
+  pricing, referral, offer), due within 7 days, overdue, flagged (deadline before the triage meeting),
+  next deadline. The deadline is the FOT deadline at the offer, else the quote deadline. Counts cover the
+  whole team; deal names only the deals the viewer may see. Also the assistants' deals in setup and the
+  actuaries' open pricings and reviews against capacity.
+- **Knowledge base** (admin). The guideline sections with their embedding status; how many deals and
+  pricings are embedded; a test search returning exactly what the Copilot would retrieve; **Re-sync from
+  files** reloads the roster, cedents and guidelines and embeds what changed. The guidelines are edited
+  in the file, not in the app.
+
 ## Demo roster and dashboard
 
 1 CUO, 1 admin, 3 assistants, about 8 underwriters across CH, DE, FR, UK and US.
@@ -117,6 +142,7 @@ completed, the criteria that fire most.
 | 2. CUO side | Weekly 1:1 agendas per underwriter, "deadline before the meeting" flag, ad-hoc slots, editable weekly slots | Done |
 | 3. AI | Setup pre-fill from a broker email, renewal matching (cedent + deal name, embeddings support), similar deals, triage briefing, Copilot | Done |
 | 4. Dashboard and docs | KPIs dashboard, user guide ([wiki page 1](../wiki/01-Reinsurance-Deal-Triage.md)) | Done |
+| 5. Team | Messages (channels, direct messages, AI-drafted escalations), team workload, knowledge base screen | Done |
 
 ## Where the code lives
 
@@ -133,6 +159,8 @@ completed, the criteria that fire most.
 | `backend/app/api/deal_ai.py` | The AI endpoints (`/api/deals/extract`, `/renewal-candidates`, `/{id}/similar`, `/{id}/briefing`, `/copilot/stream`) |
 | `backend/app/kb/deals/guidelines.md` | Synthetic underwriting guidelines: one citable document per `##` section |
 | `backend/app/api/deals.py` | The `/api/deals` endpoints |
+| `backend/app/deals/messaging.py`, `backend/app/api/messages.py` | Channels, membership, messages, escalations and drafts (`/api/messages`) |
+| `backend/app/deals/workload.py`, `backend/app/api/team.py` | Team workload (`/api/workload`) and the knowledge base screen (`/api/knowledge`) |
 | `backend/app/kb/deals/` | Synthetic roster (`people.yaml`) and cedent list (`cedents.yaml`) |
 | `backend/app/scripts/seed_deals.py` | Synthetic demo deals (`make seed-deals`, `make clear-deals`) |
 | `backend/tests/test_deals.py` | Tests for the gate, priority, lifecycle and access |

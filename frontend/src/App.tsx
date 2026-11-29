@@ -13,9 +13,12 @@ import DealMeetingsPage from './deals/pages/DealMeetingsPage'
 import DealPage from './deals/pages/DealPage'
 import DealQueuePage from './deals/pages/DealQueuePage'
 import DealRulesPage from './deals/pages/DealRulesPage'
+import KnowledgePage from './deals/pages/KnowledgePage'
+import MessagesPage from './deals/pages/MessagesPage'
 import NewDealPage from './deals/pages/NewDealPage'
 import PricingPage from './deals/pages/PricingPage'
 import PricingQueuePage from './deals/pages/PricingQueuePage'
+import WorkloadPage from './deals/pages/WorkloadPage'
 
 /** Pages hidden from a role in the sidebar are also blocked when opened by URL. */
 function RequireDealRole({ roles, children }: { roles: DealRole[]; children: ReactNode }) {
@@ -40,6 +43,9 @@ export default function App() {
         <Route path="dashboard" element={<DealDashboardPage />} />
         <Route path="pricing" element={<PricingQueuePage />} />
         <Route path="pricing/:pricingId" element={<PricingPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="workload" element={<WorkloadPage />} />
+        <Route path="knowledge" element={<RequireDealRole roles={['admin']}><KnowledgePage /></RequireDealRole>} />
         <Route path=":dealId" element={<DealPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/deals" replace />} />

@@ -3082,6 +3082,409 @@
           }
         }
       }
+    },
+    "/api/messages/channels": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "List Channels",
+        "description": "The viewer's team channels, then their direct conversations (most recent first).",
+        "operationId": "list_channels",
+        "parameters": [
+          {
+            "name": "as_user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "As User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelOut"
+                  },
+                  "title": "Response List Channels"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "List Messages",
+        "operationId": "list_messages",
+        "parameters": [
+          {
+            "name": "as_user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "As User"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageOut"
+                  },
+                  "title": "Response List Messages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Send Message",
+        "description": "Members write in a channel. A message about a deal needs every member to be allowed to see the deal;\nan escalation must be about a deal and is recorded in the deal's activity.",
+        "operationId": "send_message",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/read": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Mark Read",
+        "operationId": "mark_read",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagesRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/draft": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Draft Message",
+        "description": "AI-drafted escalation or question about a deal, to a person or a channel. The sender reviews and sends it.",
+        "operationId": "draft_message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workload": {
+      "get": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Team Workload",
+        "description": "Everyone's open work. Counts cover the whole team; deal names only the deals the viewer may see.",
+        "operationId": "team_workload",
+        "parameters": [
+          {
+            "name": "as_user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "As User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamWorkload"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge": {
+      "get": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Knowledge Overview",
+        "operationId": "knowledge_overview",
+        "parameters": [
+          {
+            "name": "as_user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "As User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/search": {
+      "post": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Knowledge Search",
+        "description": "Exactly what the Deal Copilot would retrieve for this question, as the admin.",
+        "operationId": "knowledge_search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeSource"
+                  },
+                  "type": "array",
+                  "title": "Response Knowledge Search"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/sync": {
+      "post": {
+        "tags": [
+          "team"
+        ],
+        "summary": "Knowledge Sync",
+        "description": "Reload the roster, the cedents and the guidelines from their files, and embed what changed.",
+        "operationId": "knowledge_sync",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSyncIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3209,6 +3612,55 @@
         ],
         "title": "ActuaryLoad"
       },
+      "ActuaryWorkload": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_pricing_lead": {
+            "type": "boolean",
+            "title": "Is Pricing Lead"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "open_first": {
+            "type": "integer",
+            "title": "Open First"
+          },
+          "open_review": {
+            "type": "integer",
+            "title": "Open Review"
+          },
+          "load": {
+            "type": "number",
+            "title": "Load",
+            "description": "(open as first + 0.5 x open reviews) / capacity"
+          },
+          "completed_30d": {
+            "type": "integer",
+            "title": "Completed 30D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "is_pricing_lead",
+          "capacity",
+          "open_first",
+          "open_review",
+          "load",
+          "completed_30d"
+        ],
+        "title": "ActuaryWorkload"
+      },
       "AdhocSlot": {
         "properties": {
           "by": {
@@ -3278,6 +3730,36 @@
           "reviewer"
         ],
         "title": "AssignmentSuggestion"
+      },
+      "AssistantLoad": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_setup": {
+            "type": "integer",
+            "title": "In Setup",
+            "description": "Deals they created that are still received or in setup"
+          },
+          "created_30d": {
+            "type": "integer",
+            "title": "Created 30D",
+            "description": "Deals they created in the last 30 days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "in_setup",
+          "created_30d"
+        ],
+        "title": "AssistantLoad"
       },
       "Body_upload_deal_file": {
         "properties": {
@@ -3418,6 +3900,69 @@
           "watch_list"
         ],
         "title": "CedentOut"
+      },
+      "ChannelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "office:<CC>, team:pricing, team:underwriting or dm:<email>|<email>"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "office",
+              "team",
+              "dm"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle"
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "description": "Messages by others since the viewer last read the channel"
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "subtitle",
+          "members",
+          "message_count",
+          "unread"
+        ],
+        "title": "ChannelOut"
       },
       "ChatMessageIn": {
         "properties": {
@@ -7031,6 +7576,90 @@
         ],
         "title": "DealWrite"
       },
+      "DraftOut": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "recipient_label": {
+            "type": "string",
+            "title": "Recipient Label"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "escalation"
+            ],
+            "title": "Kind"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The model that wrote it, or 'heuristic' for the template"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "recipient_label",
+          "body",
+          "kind",
+          "model"
+        ],
+        "title": "DraftOut"
+      },
+      "DraftRequest": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By",
+            "description": "Email of the person writing"
+          },
+          "deal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Deal Id"
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "description": "A person's email or a channel id (office:<CC>, team:...)"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "escalate",
+              "question"
+            ],
+            "title": "Purpose"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "deal_id",
+          "to",
+          "purpose"
+        ],
+        "title": "DraftRequest"
+      },
       "ExtractedContract": {
         "properties": {
           "layer": {
@@ -7704,6 +8333,34 @@
         "title": "GateRules",
         "description": "Thresholds and lists the gate checks. Any criterion that fires makes the deal 'Triage required'."
       },
+      "GuidelineOut": {
+        "properties": {
+          "ref_id": {
+            "type": "string",
+            "title": "Ref Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "embedded": {
+            "type": "boolean",
+            "title": "Embedded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref_id",
+          "title",
+          "content",
+          "embedded"
+        ],
+        "title": "GuidelineOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -7776,6 +8433,89 @@
         ],
         "title": "Health"
       },
+      "KnowledgeOverview": {
+        "properties": {
+          "guidelines": {
+            "items": {
+              "$ref": "#/components/schemas/GuidelineOut"
+            },
+            "type": "array",
+            "title": "Guidelines"
+          },
+          "guidelines_file": {
+            "type": "string",
+            "title": "Guidelines File",
+            "description": "Where the guidelines live (edit it, then re-sync)"
+          },
+          "embeddings_configured": {
+            "type": "boolean",
+            "title": "Embeddings Configured"
+          },
+          "deals": {
+            "type": "integer",
+            "title": "Deals"
+          },
+          "deals_embedded": {
+            "type": "integer",
+            "title": "Deals Embedded"
+          },
+          "deals_stale": {
+            "type": "integer",
+            "title": "Deals Stale",
+            "description": "Deals whose text changed since they were embedded (refreshed on the next AI lookup)"
+          },
+          "pricings": {
+            "type": "integer",
+            "title": "Pricings"
+          },
+          "pricings_embedded": {
+            "type": "integer",
+            "title": "Pricings Embedded"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "cedents": {
+            "type": "integer",
+            "title": "Cedents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "guidelines",
+          "guidelines_file",
+          "embeddings_configured",
+          "deals",
+          "deals_embedded",
+          "deals_stale",
+          "pricings",
+          "pricings_embedded",
+          "people",
+          "cedents"
+        ],
+        "title": "KnowledgeOverview"
+      },
+      "KnowledgeSearch": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "query"
+        ],
+        "title": "KnowledgeSearch"
+      },
       "KnowledgeSource": {
         "properties": {
           "kind": {
@@ -7833,6 +8573,47 @@
         ],
         "title": "KnowledgeSource",
         "description": "Something the AI was given and may cite: a past deal ([D-123]) or a guideline section ([G-slug])."
+      },
+      "KnowledgeSyncIn": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by"
+        ],
+        "title": "KnowledgeSyncIn"
+      },
+      "KnowledgeSyncOut": {
+        "properties": {
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "cedents": {
+            "type": "integer",
+            "title": "Cedents"
+          },
+          "guidelines": {
+            "type": "integer",
+            "title": "Guidelines"
+          },
+          "deals_embedded": {
+            "type": "integer",
+            "title": "Deals Embedded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people",
+          "cedents",
+          "guidelines",
+          "deals_embedded"
+        ],
+        "title": "KnowledgeSyncOut"
       },
       "LlmModels": {
         "properties": {
@@ -7956,6 +8737,175 @@
         ],
         "title": "MeetingsOverview"
       },
+      "MessageCreate": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By",
+            "description": "Email of the person writing"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "A channel id; for a new direct message use dm:<your email>|<their email>"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "escalation"
+            ],
+            "title": "Kind",
+            "default": "message"
+          },
+          "deal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Id",
+            "description": "The deal the message is about (required for an escalation)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "channel",
+          "body"
+        ],
+        "title": "MessageCreate"
+      },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "sender_name": {
+            "type": "string",
+            "title": "Sender Name"
+          },
+          "sender_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assistant",
+                  "underwriter",
+                  "cuo",
+                  "admin",
+                  "actuary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Role"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "escalation"
+            ],
+            "title": "Kind"
+          },
+          "deal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Id"
+          },
+          "deal_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Number"
+          },
+          "deal_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Title",
+            "description": "'Cedent \u00b7 deal name' of the deal the message is about"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "sender",
+          "sender_name",
+          "body",
+          "kind",
+          "created_at"
+        ],
+        "title": "MessageOut"
+      },
+      "MessagesRead": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "channel"
+        ],
+        "title": "MessagesRead"
+      },
       "ModelOption": {
         "properties": {
           "id": {
@@ -8050,7 +9000,9 @@
               "referral",
               "repricing",
               "offer",
-              "chat"
+              "chat",
+              "message",
+              "escalation"
             ],
             "title": "Kind"
           },
@@ -10691,6 +11643,38 @@
         ],
         "title": "SplitPart"
       },
+      "TeamWorkload": {
+        "properties": {
+          "underwriters": {
+            "items": {
+              "$ref": "#/components/schemas/UnderwriterLoad"
+            },
+            "type": "array",
+            "title": "Underwriters"
+          },
+          "assistants": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantLoad"
+            },
+            "type": "array",
+            "title": "Assistants"
+          },
+          "actuaries": {
+            "items": {
+              "$ref": "#/components/schemas/ActuaryWorkload"
+            },
+            "type": "array",
+            "title": "Actuaries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "underwriters",
+          "assistants",
+          "actuaries"
+        ],
+        "title": "TeamWorkload"
+      },
       "TriageBriefing": {
         "properties": {
           "summary": {
@@ -10794,6 +11778,145 @@
           "median_total_hours"
         ],
         "title": "TypeDuration"
+      },
+      "UnderwriterLoad": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "CH",
+                "DE",
+                "FR",
+                "GB",
+                "US",
+                "AT",
+                "IT",
+                "ES",
+                "NL",
+                "BE",
+                "LU",
+                "SE",
+                "NO",
+                "DK",
+                "FI",
+                "PL",
+                "IE",
+                "PT",
+                "CA",
+                "MX",
+                "BR",
+                "CL",
+                "JP",
+                "CN",
+                "IN",
+                "AU",
+                "NZ",
+                "PH",
+                "TR",
+                "ZA",
+                "RU",
+                "BY",
+                "IR",
+                "KP",
+                "SY",
+                "CU",
+                "VE"
+              ]
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "setup": {
+            "type": "integer",
+            "title": "Setup",
+            "description": "Received or in setup"
+          },
+          "triage": {
+            "type": "integer",
+            "title": "Triage",
+            "description": "Waiting for the gate decision: triage required or not required"
+          },
+          "pricing": {
+            "type": "integer",
+            "title": "Pricing",
+            "description": "Ready for pricing"
+          },
+          "referral": {
+            "type": "integer",
+            "title": "Referral"
+          },
+          "offer": {
+            "type": "integer",
+            "title": "Offer"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active",
+            "description": "All of the above"
+          },
+          "due_7d": {
+            "type": "integer",
+            "title": "Due 7D",
+            "description": "Active deals whose deadline is within the next 7 days"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue",
+            "description": "Active deals past their deadline"
+          },
+          "flagged": {
+            "type": "integer",
+            "title": "Flagged",
+            "description": "Deals whose deadline comes before their triage meeting"
+          },
+          "next_deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Deadline"
+          },
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadDeal"
+            },
+            "type": "array",
+            "title": "Deals",
+            "description": "The active deals the viewer may see, soonest deadline first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "countries",
+          "setup",
+          "triage",
+          "pricing",
+          "referral",
+          "offer",
+          "active",
+          "due_7d",
+          "overdue",
+          "flagged",
+          "next_deadline",
+          "deals"
+        ],
+        "title": "UnderwriterLoad"
       },
       "UnderwriterMeeting": {
         "properties": {
@@ -10901,6 +12024,80 @@
           "ready"
         ],
         "title": "WeekRow"
+      },
+      "WorkloadDeal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "cedent": {
+            "type": "string",
+            "title": "Cedent"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "setup",
+              "triage_required",
+              "triage_not_required",
+              "ready_for_pricing",
+              "declined",
+              "triage_rejected",
+              "referral",
+              "offer",
+              "written",
+              "signed",
+              "not_taken_up"
+            ],
+            "title": "Status"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline",
+            "description": "The offer deadline at the offer, else the quote deadline"
+          },
+          "priority_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "cedent",
+          "name",
+          "status",
+          "deadline",
+          "priority_score"
+        ],
+        "title": "WorkloadDeal"
       }
     }
   }

@@ -7,7 +7,7 @@ brokers, guidelines and deals are **synthetic**.
 
 | # | Page | In one line |
 |---|---|---|
-| 1 | [Reinsurance deal triage](01-Reinsurance-Deal-Triage.md) | The deal module: roles, gate, CUO triage, meetings, AI, dashboard |
+| 1 | [Reinsurance deal triage](01-Reinsurance-Deal-Triage.md) | The deal module: roles, gate, CUO triage, meetings, AI, messages, team workload, knowledge base, dashboard |
 | 2 | [Pricing](02-Pricing.md) | After triage: the pricing lead, the two-actuary loop, assignment help, referral, offer, dashboard |
 | 3 | [Setup and running](03-Setup-and-Running.md) | Install, run, switch databases, deploy, troubleshoot |
 | 4 | [Configuration](04-Configuration.md) | Every `.env` setting and the roster files |

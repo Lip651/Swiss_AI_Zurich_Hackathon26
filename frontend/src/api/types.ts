@@ -81,3 +81,13 @@ export type ReferralResult = Schemas['ReferralResult']
 export type DealReferralAction = Schemas['DealReferralAction']
 export type Boost = NonNullable<Pricing['boost']>
 export type ShareEntry = Schemas['ShareEntry']
+
+// ---- messages, team workload, knowledge base
+export type Channel = Schemas['ChannelOut']
+export type Message = Schemas['MessageOut']
+export type MessageCreate = Schemas['MessageCreate']
+export type DraftRequest = Schemas['DraftRequest']
+export type Draft = Schemas['DraftOut']
+export type TeamWorkload = Schemas['TeamWorkload']
+export type UnderwriterLoad = Schemas['UnderwriterLoad']
+export type KnowledgeOverview = Schemas['KnowledgeOverview']

@@ -1,9 +1,10 @@
 // Shell of the reinsurance deal app: sidebar, header and "View as" switcher.
-import { BarChart3, Calculator, CalendarDays, Check, ChevronDown, FilePlus2, Inbox, Landmark, SlidersHorizontal, Sparkles, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpen, Calculator, CalendarDays, Check, ChevronDown, FilePlus2, Inbox, Landmark, MessageSquare, SlidersHorizontal, Sparkles, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useDealPeople, useDeals, useMeetings } from '../api/dealHooks'
 import { usePricings } from '../api/pricingHooks'
+import { useChannels } from '../api/teamHooks'
 import type { DealRole } from '../api/types'
 import ModelPicker from '../components/ModelPicker'
 import { Avatar } from '../components/people'
@@ -13,15 +14,18 @@ import { useDealCopilot } from './copilotContext'
 import NotificationBell from './NotificationBell'
 import { DEAL_ROLE_LABEL, DEAL_ROLE_STYLE } from './labels'
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; roles?: DealRole[]; badge?: 'action' | 'flagged' | 'pricing' }
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; roles?: DealRole[]; badge?: 'action' | 'flagged' | 'pricing' | 'messages' }
 
 const NAV: NavItem[] = [
   { to: '/deals', label: 'Deals', icon: Inbox, end: true, badge: 'action' },
   { to: '/deals/meetings', label: 'Triage meetings', icon: CalendarDays, badge: 'flagged' },
   { to: '/deals/pricing', label: 'Pricing', icon: Calculator, badge: 'pricing' },
+  { to: '/deals/messages', label: 'Messages', icon: MessageSquare, badge: 'messages' },
+  { to: '/deals/workload', label: 'Team workload', icon: Users },
   { to: '/deals/dashboard', label: 'Dashboard', icon: BarChart3 },
   { to: '/deals/new', label: 'New deal', icon: FilePlus2, roles: ['assistant', 'admin'] },
   { to: '/deals/rules', label: 'Gate & priority rules', icon: SlidersHorizontal, roles: ['admin'] },
+  { to: '/deals/knowledge', label: 'Knowledge base', icon: BookOpen, roles: ['admin'] },
 ]
 
 const ROLE_ORDER: DealRole[] = ['assistant', 'underwriter', 'cuo', 'actuary', 'admin']
@@ -47,6 +51,14 @@ function PricingBadge() {
   const { data: mine } = usePricings(person && asActuary ? { as_user: person.email, view: 'mine', limit: 1 } : undefined)
   const { data: review } = usePricings(person && asActuary ? { as_user: person.email, view: 'review', limit: 1 } : undefined)
   const n = (queue?.total ?? 0) + (mine?.total ?? 0) + (review?.total ?? 0)
+  return n ? <span className="ml-auto rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">{n}</span> : null
+}
+
+/** Unread messages across the viewer's channels. */
+function MessagesBadge() {
+  const { person } = useDealViewer()
+  const { data } = useChannels(person?.email)
+  const n = data?.reduce((s, c) => s + c.unread, 0)
   return n ? <span className="ml-auto rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">{n}</span> : null
 }
 
@@ -142,6 +154,7 @@ export default function DealsLayout() {
               {badge === 'action' && <ActionBadge />}
               {badge === 'flagged' && <FlaggedBadge />}
               {badge === 'pricing' && <PricingBadge />}
+              {badge === 'messages' && <MessagesBadge />}
             </NavLink>
           ))}
         </nav>

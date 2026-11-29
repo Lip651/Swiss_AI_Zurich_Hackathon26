@@ -363,3 +363,33 @@ class Notification(Base):
     pricing_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pricings.id", ondelete="CASCADE"))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+# ================================================================ messages (app/deals/messaging.py)
+
+
+class DealMessage(Base):
+    """Team channels and direct messages, optionally about a deal (escalations always are).
+
+    channel: "office:<CC>" (a country office), "team:pricing", "team:underwriting" (everyone), or
+    "dm:<email_a>|<email_b>" (sorted). kind: message | escalation."""
+
+    __tablename__ = "deal_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    channel: Mapped[str] = mapped_column(String(300), index=True)
+    sender: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(20), default="message", server_default="message")
+    deal_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("deals.id", ondelete="SET NULL"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class MessageRead(Base):
+    """Up to when a person has read a channel (for the unread counts)."""
+
+    __tablename__ = "deal_message_reads"
+
+    person: Mapped[str] = mapped_column(String(120), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(300), primary_key=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

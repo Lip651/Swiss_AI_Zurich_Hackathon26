@@ -13,15 +13,17 @@ src/
     hooks.ts          system hooks (available models)
     dealHooks.ts      one React Query hook per deal endpoint
     pricingHooks.ts   one React Query hook per pricing endpoint
+    teamHooks.ts      messages, team workload, knowledge base
     dealCopilot.ts    Deal Copilot chat stream (sources, tokens)
   components/         UI primitives (ui.tsx), SVG charts, avatars, the model picker
   deals/
     DealsLayout.tsx   sidebar, top bar, role-based navigation, badges, "View as" switcher
     pages/            one file per screen (queue, deal, new deal, meetings, dashboard, rules,
-                      pricing list, pricing)
+                      pricing list, pricing, messages, team workload, knowledge base)
     pricing/          pricing cards: assignment help, scope (merge / split), repricing, dashboard
     SetupForm.tsx     the submission setup     ReferralCard / OfferCard   referral and offer steps
     ContractChat.tsx  the chat of a contract   NotificationBell           the inbox
+    MessageDialog.tsx "Message / escalate" on a deal, with the AI draft
     DealCopilot*      the Copilot panel and its state
   model/              the model picker state
 ```

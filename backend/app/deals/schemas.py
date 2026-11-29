@@ -653,3 +653,156 @@ class ChatMessageIn(BaseModel):
     structure: Structure = Field(description="The contract: all layers of this structure")
     body: str = Field(min_length=1, max_length=4000)
 
+
+# ---------------------------------------------------------------- messages (team channels, direct messages, escalations)
+
+ChannelKind = Literal["office", "team", "dm"]
+MessageKind = Literal["message", "escalation"]
+DraftPurpose = Literal["escalate", "question"]
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    channel: str
+    sender: str
+    sender_name: str
+    sender_role: DealRole | None = None
+    body: str
+    kind: MessageKind
+    deal_id: uuid.UUID | None = None
+    deal_number: int | None = None
+    deal_title: str | None = Field(None, description="'Cedent · deal name' of the deal the message is about")
+    created_at: datetime
+
+
+class ChannelOut(BaseModel):
+    id: str = Field(description="office:<CC>, team:pricing, team:underwriting or dm:<email>|<email>")
+    kind: ChannelKind
+    title: str
+    subtitle: str
+    members: list[str]
+    message_count: int
+    unread: int = Field(description="Messages by others since the viewer last read the channel")
+    last_message: MessageOut | None = None
+
+
+class MessageCreate(BaseModel):
+    by: str = Field(description="Email of the person writing")
+    channel: str = Field(description="A channel id; for a new direct message use dm:<your email>|<their email>")
+    body: str = Field(min_length=1, max_length=4000)
+    kind: MessageKind = "message"
+    deal_id: uuid.UUID | None = Field(None, description="The deal the message is about (required for an escalation)")
+
+
+class MessagesRead(BaseModel):
+    by: str
+    channel: str
+
+
+class DraftRequest(BaseModel):
+    by: str = Field(description="Email of the person writing")
+    deal_id: uuid.UUID
+    to: str = Field(description="A person's email or a channel id (office:<CC>, team:...)")
+    purpose: DraftPurpose
+    model: str | None = None
+
+
+class DraftOut(BaseModel):
+    channel: str
+    recipient_label: str
+    body: str
+    kind: MessageKind
+    model: str = Field(description="The model that wrote it, or 'heuristic' for the template")
+
+
+# ---------------------------------------------------------------- team workload
+
+
+class WorkloadDeal(BaseModel):
+    id: uuid.UUID
+    number: int
+    cedent: str
+    name: str
+    status: DealStatus
+    deadline: date | None = Field(description="The offer deadline at the offer, else the quote deadline")
+    priority_score: float | None
+
+
+class UnderwriterLoad(BaseModel):
+    email: str
+    name: str
+    countries: list[CountryCode]
+    setup: int = Field(description="Received or in setup")
+    triage: int = Field(description="Waiting for the gate decision: triage required or not required")
+    pricing: int = Field(description="Ready for pricing")
+    referral: int
+    offer: int
+    active: int = Field(description="All of the above")
+    due_7d: int = Field(description="Active deals whose deadline is within the next 7 days")
+    overdue: int = Field(description="Active deals past their deadline")
+    flagged: int = Field(description="Deals whose deadline comes before their triage meeting")
+    next_deadline: date | None
+    deals: list[WorkloadDeal] = Field(description="The active deals the viewer may see, soonest deadline first")
+
+
+class AssistantLoad(BaseModel):
+    email: str
+    name: str
+    in_setup: int = Field(description="Deals they created that are still received or in setup")
+    created_30d: int = Field(description="Deals they created in the last 30 days")
+
+
+class ActuaryWorkload(BaseModel):
+    email: str
+    name: str
+    is_pricing_lead: bool
+    capacity: int
+    open_first: int
+    open_review: int
+    load: float = Field(description="(open as first + 0.5 x open reviews) / capacity")
+    completed_30d: int
+
+
+class TeamWorkload(BaseModel):
+    underwriters: list[UnderwriterLoad]
+    assistants: list[AssistantLoad]
+    actuaries: list[ActuaryWorkload]
+
+
+# ---------------------------------------------------------------- knowledge base (admin)
+
+
+class GuidelineOut(BaseModel):
+    ref_id: str
+    title: str
+    content: str
+    embedded: bool
+
+
+class KnowledgeOverview(BaseModel):
+    guidelines: list[GuidelineOut]
+    guidelines_file: str = Field(description="Where the guidelines live (edit it, then re-sync)")
+    embeddings_configured: bool
+    deals: int
+    deals_embedded: int
+    deals_stale: int = Field(description="Deals whose text changed since they were embedded (refreshed on the next AI lookup)")
+    pricings: int
+    pricings_embedded: int
+    people: int
+    cedents: int
+
+
+class KnowledgeSearch(BaseModel):
+    by: str
+    query: str = Field(min_length=2, max_length=500)
+
+
+class KnowledgeSyncIn(BaseModel):
+    by: str
+
+
+class KnowledgeSyncOut(BaseModel):
+    people: int
+    cedents: int
+    guidelines: int
+    deals_embedded: int

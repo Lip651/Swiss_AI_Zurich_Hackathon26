@@ -25,6 +25,9 @@ and signed line, SAP export.
 | **Pricing** | A pricing lead assigns each contract to a first and a reviewing actuary, with suggestions by experience, continuity and workload. Roll-forwards skip the reviewer. Bundles and splits. Per-contract chat |
 | **Referral** | Once everything is priced: a gate decides whether the CUO or the underwriter completes, reprices or declines |
 | **Offer** | Optional quote → FOTs with offer deadline → reprice / decline / write → signed share or not taken up → SAP CSV export |
+| **Messages** | Country-office, pricing and team channels, direct messages; AI-drafted escalations attached to a deal |
+| **Team workload** | Each underwriter's deals by phase and deadline, actuaries against capacity, assistants' setups |
+| **Knowledge base** | Admin: the guidelines the Copilot cites, embedding status, a test search, re-sync from files |
 | **Deal Copilot** | ⌘K: answers from the underwriting guidelines and the deals you may see, with citations; refuses off-topic questions |
 | **Dashboards** | Deal pipeline, triage rate, gate criteria; pricing on-time rate, durations by type, open work |
 

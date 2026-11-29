@@ -27,7 +27,7 @@ app/
                       matching, dashboard, schemas
   kb/deals/           synthetic roster (people.yaml), cedents (cedents.yaml), guidelines.md
   scripts/            sync_kb (runs on start), seed_deals, seed_pricing, export_openapi
-alembic/versions/     migrations (own version table: alembic_version_triage)
+alembic/versions/     migrations (version table: alembic_version_reinsurance)
 tests/                pytest: deals, pricing, deal AI, llm, contract
 ```
 

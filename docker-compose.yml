@@ -8,7 +8,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@db:5432/triage}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@db:5432/reinsurance}
       UVICORN_RELOAD: "1"
     ports:
       - "8000:8000"
@@ -46,16 +46,16 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: triage
+      POSTGRES_DB: reinsurance
     ports:
       - "54322:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - reinsurance_pgdata:/var/lib/postgresql/data  # its own volume: never the IT app's database
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d triage"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reinsurance"]
       interval: 3s
       timeout: 3s
       retries: 20
 
 volumes:
-  pgdata:
+  reinsurance_pgdata:

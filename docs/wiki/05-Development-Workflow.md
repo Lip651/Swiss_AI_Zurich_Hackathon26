@@ -44,12 +44,12 @@ make test         # backend pytest + frontend lint and build
 1. Edit `backend/app/models.py`.
 2. `make migration m="describe the change"` against your **local** database (`make up-local`).
    Read the generated file in `backend/alembic/versions/` and fix anything autogenerate got wrong.
-3. Commit and push the migration **before** anyone starts the new code against the shared Supabase:
+3. Commit and push the migration **before** anyone starts the new code against a shared database:
    the backend applies pending migrations on start, for everyone.
 
-Migrations are tracked in their own table (`alembic_version_triage`). The first four (0001-0004)
-come from the IT service-desk app this one grew out of and still create its tables; no model maps
-them any more, and autogenerate ignores them (`LEGACY_IT_TABLES` in `alembic/env.py`).
+The history starts at `0001_initial_reinsurance_schema` (the deal and pricing tables only). Alembic
+tracks it in its own table, `alembic_version_reinsurance`, so pointing the app at another app's
+database by mistake fails instead of mixing the two histories.
 
 ## CI (GitHub Actions)
 

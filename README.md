@@ -105,7 +105,7 @@ Agreed requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
 | AI | OpenAI (default) or Azure OpenAI, chosen per request in the UI. Embeddings: `text-embedding-3-small` |
-| Database | PostgreSQL 16/17 + pgvector: local in Docker, or a shared Supabase project |
+| Database | Its own PostgreSQL 16/17 + pgvector database (`reinsurance`): local in Docker, or a Supabase project of its own |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router, lucide icons |
 | Contract | OpenAPI → generated TypeScript types, so frontend and backend can't drift apart |
 | Tooling | Docker Compose, Makefile, GitHub Actions CI |
@@ -115,7 +115,7 @@ Agreed requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md
 | Command | What it does |
 |---|---|
 | `make up-local` | Start everything with a **local** database |
-| `make up` | Start everything against `DATABASE_URL` in `.env` (**shared Supabase**) |
+| `make up` | Start everything against `DATABASE_URL` in `.env` (a **Supabase** project of its own) |
 | `make down` | Stop everything (data is kept) |
 | `make seed-deals` / `make clear-deals` | Add / remove the synthetic demo deals and pricing history |
 | `make test` | Backend tests + frontend lint and build |

@@ -57,22 +57,33 @@ Without `make` (e.g. Windows without WSL), run:
 
 ```bash
 # macOS/Linux shell
-DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/triage docker compose --profile local-db up --build --renew-anon-volumes
+DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/reinsurance docker compose --profile local-db up --build --renew-anon-volumes
 # another terminal
 docker compose exec backend python -m app.scripts.seed_deals
 ```
 
-## Local database vs shared Supabase
+## The database
+
+The app has a database of its own: a plain PostgreSQL database named `reinsurance` (with the
+`pgvector` extension), holding only the deal and pricing tables. You don't create it yourself:
+`make up-local` starts it in Docker (volume `reinsurance_pgdata`) and the backend creates every table
+on its first start. Wipe it with `docker compose --profile local-db down -v`.
+
+It is separate from the IT service-desk app's database (`triage`, on the other branches): never
+point this app at that one. If the team needs a shared online database, create a **new, empty**
+Supabase project for it (below).
 
 | | Local (`make up-local`) | Supabase (`make up`) |
 |---|---|---|
-| Where the data lives | A Docker volume on your laptop | The team's shared Supabase project |
+| Where the data lives | A Docker volume on your laptop | A Supabase project of its own |
 | Who sees it | Only you | Everyone |
 | Needs | Nothing extra | `DATABASE_URL` in `.env` (the **Session pooler** URI) |
 | Start with | `make up-local` | `make up`, or plain `docker compose up --build` |
 | Good for | Development and experiments | The shared demo data |
 
 Supabase details:
+- Create a **new project** at supabase.com (free plan is enough); it is empty, and the backend
+  creates the tables and the `vector` extension on its first start. Don't reuse the IT app's project.
 - Use the **Session pooler** URI (Supabase → Connect → Session pooler). The direct connection is
   IPv6-only and usually fails from Docker. Encode special characters in the password (`@` → `%40`).
 - The backend **applies pending migrations on start**, so starting a newer version changes the

@@ -31,8 +31,8 @@ def test_roll_forward_goes_straight_from_preparation_to_done():
 def test_reviewed_pricing_needs_a_hand_over_and_both_done_in_any_order():
     assert not step_allowed("done", "standard", "in_preparation", "waiting")       # hand over first
     assert step_allowed("hand_over", "standard", "in_preparation", "waiting")
-    assert not step_allowed("start_review", "standard", "in_preparation", "waiting")  # reviewer waits for the hand-over
-    assert step_allowed("start_review", "standard", "handed_over", "waiting")
+    assert not step_allowed("review_done", "standard", "in_preparation", "waiting")  # reviewer waits for the hand-over
+    assert step_allowed("review_done", "standard", "handed_over", "in_review")     # the hand-over starts the review
     assert not is_completed("standard", "handed_over", "done")                    # the first actuary hasn't agreed yet
     assert not is_completed("standard", "done", "in_review")                      # the reviewer hasn't agreed yet
     assert is_completed("standard", "done", "done")
@@ -76,8 +76,8 @@ def test_only_the_lead_or_admin_assigns():
 def test_each_actuary_takes_only_their_own_steps():
     assert access.can_step(FIRST, pricing(), "hand_over")
     assert not access.can_step(REVIEWER, pricing(), "hand_over")
-    assert not access.can_step(FIRST, pricing(first_status="handed_over"), "start_review")
-    assert access.can_step(REVIEWER, pricing(first_status="handed_over"), "start_review")
+    assert not access.can_step(FIRST, pricing(first_status="handed_over", review_status="in_review"), "review_done")
+    assert access.can_step(REVIEWER, pricing(first_status="handed_over", review_status="in_review"), "review_done")
     assert not access.can_step(LEAD, pricing(), "start")  # the lead doesn't price for others
 
 
@@ -109,10 +109,18 @@ def test_a_contract_that_took_long_before_ranks_higher():
     assert complexity.score == 1.0 and complexity.value == "Took 2.5 days"
 
 
-def test_demo_roster_has_six_actuaries_and_one_starting_lead():
+def test_demo_roster_is_the_small_team_with_one_starting_lead():
     people = yaml.safe_load((settings.kb_dir / "deals" / "people.yaml").read_text())
-    actuaries = [p for p in people if p["role"] == "actuary"]
-    assert len(actuaries) == 6 and sum(1 for p in actuaries if p.get("pricing_lead")) == 1
+    roles = [p["role"] for p in people]
+    assert {r: roles.count(r) for r in set(roles)} == {"actuary": 2, "underwriter": 2, "cuo": 1, "assistant": 1, "admin": 1}
+    assert sum(1 for p in people if p.get("pricing_lead")) == 1
+
+
+def test_every_cedent_country_has_an_underwriter():
+    people = yaml.safe_load((settings.kb_dir / "deals" / "people.yaml").read_text())
+    covered = {c for p in people if p["role"] == "underwriter" for c in p["countries"]}
+    cedents = yaml.safe_load((settings.kb_dir / "deals" / "cedents.yaml").read_text())
+    assert {c["country"] for c in cedents} <= covered
 
 
 # ---------------------------------------------------------------- assignment suggestions
@@ -164,10 +172,10 @@ def test_on_time_means_completed_by_the_pricing_due_date():
     late = pr(due_date=date(2026, 9, 10), assigned_at=start, first_started_at=start, first_done_at=start + timedelta(days=5),
               pricing_type="roll_forward", review_status=None, completed_at=NOW - timedelta(days=10))
     archive = pr(source="archive", completed_at=NOW - timedelta(days=5))            # no due date: not judged
-    waiting = pr(status="in_progress", first_status="handed_over", review_status="waiting", due_date=date(2026, 9, 1))
-    k = insights.compute([on, late, archive, waiting], workload=[], now=NOW)
+    reviewing = pr(status="in_progress", first_status="handed_over", review_status="in_review", due_date=date(2026, 9, 1))
+    k = insights.compute([on, late, archive, reviewing], workload=[], now=NOW)
     assert (k.on_time, k.late, k.on_time_rate) == (1, 1, 0.5)
-    assert (k.open_total, k.overdue, k.reviews_waiting) == (1, 1, 1)
+    assert (k.open_total, k.overdue, k.in_review) == (1, 1, 1)
     assert k.median_hours_to_complete == 240.0
     standard = next(t for t in k.by_type if t.pricing_type == "standard")
     assert standard.median_first_hours == 96.0 and standard.median_review_hours == 144.0
@@ -189,8 +197,10 @@ from app.pricing.access import can_reshape  # noqa: E402
 from app.pricing.service import scope_label  # noqa: E402
 
 
-def item(layer, structure="xl_cat", lines=("Property",)):
-    return NS(layer=layer, structure=structure, lines=list(lines))
+def item(layers=(1,), structure="xl_cat", lines=("Property",)):
+    """One contract in a pricing's scope, with its layers."""
+    layers = [layers] if isinstance(layers, int) else list(layers)
+    return NS(layer=min(layers), layers=layers, structure=structure, lines=list(lines))
 
 
 def scoped(*items, part=None):
@@ -200,32 +210,48 @@ def scoped(*items, part=None):
 def test_scope_labels_say_what_is_priced():
     assert scope_label(scoped(item(1))) == "Cat XL · layer 1"
     assert scope_label(scoped(item(1, "quota_share", ("Property", "Casualty", "Motor")))) == "QS · layer 1 · Property + Casualty + Motor"
-    assert scope_label(scoped(item(2), item(1), item(3))) == "Cat XL · layers 1-3"  # the layers of a contract, priced together
-    assert scope_label(scoped(item(1, "quota_share"), item(1), item(2))) == "QS + Cat XL (bundle)"
-    assert scope_label(scoped(item(1, "xl_per_risk", ("Motor",)), item(2, "xl_per_risk", ("Motor",)), part="Motor TPL")) == \
-        "Motor TPL (part of Risk XL · layers 1-2)"
+    assert scope_label(scoped(item((2, 1, 3)))) == "Cat XL · layers 1-3"  # the layers of a contract, priced together
+    assert scope_label(scoped(item(1, "quota_share"), item((1, 2)))) == "QS + Cat XL (bundle)"
+    assert scope_label(scoped(item((1, 2), "xl_per_risk", ("Motor",)), part="Motor TPL")) == "Motor TPL (part of Risk XL · layers 1-2)"
 
 
-def test_the_layers_of_a_structure_are_one_contract():
-    from app.pricing.service import contract_groups, layers_label
-    contracts = [NS(layer=2, structure="xl_cat"), NS(layer=1, structure="quota_share"), NS(layer=1, structure="xl_cat")]
-    assert [[(c.structure, c.layer) for c in g] for g in contract_groups(contracts)] == \
-        [[("quota_share", 1)], [("xl_cat", 1), ("xl_cat", 2)]]
+def test_layers_labels():
+    from app.pricing.service import layers_label
     assert layers_label([2, 1, 3]) == "layers 1-3"
     assert layers_label([1, 3]) == "layers 1 + 3"
     assert layers_label([1]) == "layer 1"
 
 
-def test_the_layers_of_a_contract_share_its_terms():
-    from app.deals.schemas import ContractIn
-    from app.deals.service import share_terms
+def test_saving_programs_keeps_rows_by_id_and_refreshes_the_summaries():
+    import uuid
 
-    def layer(n, **terms):
-        return ContractIn(layer=n, structure="xl_cat", limit_amount=10e6, premium_amount=1e6, currency="EUR", share_pct=10, **terms)
-    shared = share_terms([layer(2, deviations="other"), layer(1, commission_pct=5, deviations="Hours clause 168h", unlimited_reinstatements=True)])
-    assert [(c.layer, c.commission_pct, c.deviations, c.unlimited_reinstatements) for c in shared] == \
-        [(1, 5, "Hours clause 168h", True), (2, 5, "Hours clause 168h", True)]
-    assert [c.share_pct for c in shared] == [10, 10]  # shares stay per layer
+    from app.deals.schemas import ContractIn, DealRules, LayerIn, ProgramIn
+    from app.deals.service import programs_in, set_programs
+    from app.models import Deal
+
+    def cat(cedent, countries, *shares):
+        return ContractIn(cedent=cedent, structure="xl_cat", currency="EUR", countries=countries,
+                          layers=[LayerIn(layer=i, limit_amount=10e6, premium_amount=1e6, share_pct=s) for i, s in enumerate(shares, 1)])
+    deal = Deal(name="Group programme")
+    set_programs(deal, [ProgramIn(name="Property", lines=["Property", "Engineering"], contracts=[cat("A", ["CH"], 10, 5)]),
+                        ProgramIn(name="Motor", lines=["Motor"], contracts=[cat("B", ["AT", "CH"], 20)])], DealRules())
+    assert (deal.cedent, deal.cedents, deal.countries) == ("A", ["A", "B"], ["CH", "AT"])
+    assert (deal.line_of_business, deal.lines) == ("Property", ["Property", "Engineering", "Motor"])
+    assert [x.premium_share_eur for x in deal.layers] == [1e5, 5e4, 2e5] and deal.premium_share_eur == 3.5e5
+    # save again with the ids: the same rows are updated (their pricings, chat and offer shares stay)
+    for p in deal.programs:
+        p.id = uuid.uuid4()
+        for c in p.contracts:
+            c.id = uuid.uuid4()
+            for x in c.layers:
+                x.id = uuid.uuid4()
+    kept = deal.programs[0].contracts[0]
+    again = programs_in(deal)
+    again[0].contracts[0].layers[1].share_pct = 7.5
+    again[1].contracts.append(again[0].contracts.pop())  # the contract moves to the Motor program
+    set_programs(deal, again, DealRules())
+    assert deal.programs[0].contracts == [] and kept in deal.programs[1].contracts
+    assert kept.layers[1].share_pct == 7.5
 
 
 def test_only_the_first_actuary_reshapes_and_only_before_the_hand_over():

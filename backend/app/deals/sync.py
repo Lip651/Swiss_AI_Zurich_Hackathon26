@@ -34,7 +34,7 @@ def sync_deal_data(db: Session) -> tuple[int, int]:
               _upsert(db, Cedent, "name", cedents))
     db.flush()
     # The file names the starting pricing lead; once someone holds the function in the app, it stays with them.
-    has_lead = db.scalar(select(DealPerson).where(DealPerson.role == "actuary", DealPerson.is_pricing_lead.is_(True)))
+    has_lead = db.scalar(select(DealPerson).where(DealPerson.role == "actuary", DealPerson.is_pricing_lead == True))
     if lead and has_lead is None:
         for person in db.scalars(select(DealPerson).where(DealPerson.role == "actuary")):
             person.is_pricing_lead = person.email == lead

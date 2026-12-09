@@ -69,6 +69,9 @@ OPEN: tuple[DealStatus, ...] = ("received", "setup", "triage_required", "triage_
 # Triage is over (the deal is priced, referred, offered, declined or rejected). Used by the triage views.
 CLOSED: tuple[DealStatus, ...] = ("ready_for_pricing", "declined", "triage_rejected", "referral", "offer",
                                   "written", "signed", "not_taken_up")
+# Nothing left to do: declined or rejected (signed and not-taken-up deals are done once registered in SAP).
+# Deal lists hide these unless "Show closed" is ticked.
+FINISHED: tuple[DealStatus, ...] = ("declined", "triage_rejected")
 # Live exposure for the referral gate: deals we are pricing, referring, offering, have written or signed.
 LIVE: tuple[DealStatus, ...] = ("ready_for_pricing", "referral", "offer", "written", "signed")
 

@@ -16,7 +16,6 @@ import re
 from difflib import SequenceMatcher
 
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
@@ -24,8 +23,11 @@ from app.deals import access
 from app.deals.domain import CLOSED, COUNTRY_NAMES, STRUCTURE_LABELS
 from app.deals.gate import eur
 from app.deals.schemas import KnowledgeSource
-from app.models import Deal, DealGuideline, DealPerson
+from app.dbtypes import json_has_any
+from app.models import Deal, DealContract, DealGuideline, DealPerson, DealProgram
 from app import llm
+
+WITH_PROGRAMS = selectinload(Deal.programs).selectinload(DealProgram.contracts).selectinload(DealContract.layers)
 
 SIMILAR_MIN = 0.55      # content similarity floor for "similar deals"
 GUIDELINE_MIN = 0.30    # a guideline section must be at least this close to the question
@@ -68,27 +70,35 @@ def embed(texts: list[str]) -> list[list[float]] | None:
 
 
 def identity_text(deal: Deal) -> str:
-    return canonical(f"{deal.cedent} - {deal.name}")
+    return canonical(f"{' + '.join(deal.cedents or [deal.cedent])} - {deal.name}")
+
+
+def _contract_text(c) -> str:
+    layers = ", ".join(
+        f"layer {x.layer} {c.currency} {x.limit_amount / 1e6:,.1f}m xs {x.retention_amount / 1e6:,.1f}m, "
+        f"premium {c.currency} {x.premium_amount / 1e6:,.2f}m, our share {x.share_pct:g}%" for x in c.layers) or "no layers"
+    countries = ", ".join(COUNTRY_NAMES.get(code, code) for code in c.countries or [])  # type: ignore[call-overload]
+    return (f"{c.cedent} {STRUCTURE_LABELS.get(c.structure, c.structure)}"  # type: ignore[call-overload]
+            + (f" (SAP {c.sap_number})" if c.sap_number else "") + f" covering {countries or '?'}: {layers}"
+            + (f", deviation: {c.deviations}" if c.deviations else "")
+            + (", unlimited reinstatements" if c.unlimited_reinstatements else ""))
 
 
 def content_text(deal: Deal) -> str:
     """The deal as the AI sees it: facts only, one paragraph."""
     countries = ", ".join(COUNTRY_NAMES.get(c, c) for c in deal.countries or [])  # type: ignore[call-overload]
-    contracts = "; ".join(
-        f"layer {c.layer} {STRUCTURE_LABELS.get(c.structure, c.structure)} {c.currency} {c.limit_amount / 1e6:,.1f}m "  # type: ignore[call-overload]
-        f"xs {c.retention_amount / 1e6:,.1f}m, premium {c.currency} {c.premium_amount / 1e6:,.2f}m, our share {c.share_pct:g}%"
-        + (f", deviation: {c.deviations}" if c.deviations else "")
-        + (", unlimited reinstatements" if c.unlimited_reinstatements else "")
-        for c in deal.contracts
-    ) or "no contracts entered"
+    programs = " | ".join(
+        f"program {p.name} ({' + '.join(p.lines or []) or '?'}): " + ("; ".join(_contract_text(c) for c in p.contracts) or "no contracts")
+        for p in deal.programs
+    ) or "no programs entered"
     hits = [h["label"] for h in (deal.gate_result or {}).get("hits", [])]
     gate = ("not through the gate yet" if deal.triage_required is None
             else f"triage required ({'; '.join(hits)})" if deal.triage_required else "triage not required")
     parts = [
-        f"Deal D-{deal.number}: {deal.cedent} - {deal.name}, underwriting year {deal.underwriting_year or '?'}.",
-        f"Line: {deal.line_of_business or '?'}, {deal.business_type}, {'new business' if deal.new_business else 'renewal'}.",
+        f"Deal D-{deal.number}: {' + '.join(deal.cedents or [deal.cedent])} - {deal.name}, underwriting year {deal.underwriting_year or '?'}.",
+        f"Lines: {' + '.join(deal.lines or []) or '?'}, {deal.business_type}, {'new business' if deal.new_business else 'renewal'}.",
         f"Countries: {countries or '?'}. Broker: {deal.broker or 'direct'}.",
-        f"Contracts: {contracts}. Total at our share: premium {eur(deal.premium_share_eur)}, limit {eur(deal.limit_share_eur)}.",
+        f"Programs: {programs}. Total at our share: premium {eur(deal.premium_share_eur)}, limit {eur(deal.limit_share_eur)}.",
         f"Gate: {gate}. Status: {deal.status.replace('_', ' ')}.",
     ]
     if deal.cuo_decision:
@@ -113,7 +123,7 @@ def refresh_embeddings(db: Session) -> int:
     """Re-embed deals whose text changed since they were last embedded (one batched call). Returns how many."""
     if not settings.embeddings_configured:
         return 0
-    deals = db.scalars(select(Deal).options(selectinload(Deal.contracts))).all()
+    deals = db.scalars(select(Deal).options(WITH_PROGRAMS)).all()
     stale = [(d, h) for d in deals if (h := _hash(d)) != d.embedded_hash]
     if not stale:
         return 0
@@ -198,41 +208,71 @@ def cedent_similarity(a: str, b: str) -> float:
 def visible(stmt, person: DealPerson):
     if access.sees_everything(person):
         return stmt
-    return stmt.where(Deal.countries.has_any(array(person.countries or ["--"])))
+    return stmt.where(json_has_any(Deal.countries, person.countries or ["--"]))
 
 
-def renewal_candidates(db: Session, person: DealPerson, cedent: str, name: str, exclude: str | None = None,
-                       k: int = 3) -> list[tuple[Deal, float, float, float | None]]:
-    """Past deals of the same programme: (deal, score, cedent + name similarity, embedding similarity).
+CANDIDATE_WEIGHTS = {"cedent": 0.35, "structure": 0.2, "name": 0.2, "lines": 0.15, "countries": 0.1}
+CANDIDATE_MIN = 0.4  # a past contract below this isn't offered
 
-    A candidate needs the same cedent AND nearly the same programme name; the embedding (the "RAG" part)
-    retrieves by meaning and adds 10% to the score, so it breaks ties but can't create a match on its own."""
+
+def _overlap(a, b) -> float:
+    sa, sb = set(a or []), set(b or [])
+    return len(sa & sb) / len(sa | sb) if sa and sb else 0.0
+
+
+def contract_candidates(db: Session, person: DealPerson, *, name: str = "", cedent: str = "", structure: str | None = None,
+                        countries: list[str] | None = None, lines: list[str] | None = None, exclude: str | None = None,
+                        k: int = 6) -> list[tuple[Deal, DealContract, float, list[str], bool, float | None]]:
+    """Past contracts closest to the contract being set up, the best one per deal:
+    (deal, contract, score, what matched, same programme, embedding similarity).
+
+    Scored on what is filled in so far: cedent 35%, structure 20%, deal name 20%, lines 15%, countries 10%,
+    re-weighted over the filled-in parts. The embedding of 'cedent - deal name' (the "RAG" part) adds 10%
+    when configured: it breaks ties but can't create a match on its own. "Same programme" is the old renewal
+    test: the same cedent and nearly the same deal name, most likely last year's version."""
+    name, cedent = name.strip(), cedent.strip()
+    asked = {"cedent": bool(cedent), "structure": bool(structure), "name": bool(name), "lines": bool(lines), "countries": bool(countries)}
+    if not (asked["cedent"] or asked["name"]):
+        return []
+    total = sum(w for key, w in CANDIDATE_WEIGHTS.items() if asked[key])
     refresh_embeddings(db)
-    stmt = visible(select(Deal).options(selectinload(Deal.contracts)), person)
+    stmt = visible(select(Deal).options(WITH_PROGRAMS), person)
     if exclude:
         stmt = stmt.where(Deal.id != exclude, (Deal.renewal_of != exclude) | Deal.renewal_of.is_(None))
     pool = db.scalars(stmt).all()
     semantic: dict = {}
     if settings.embeddings_configured:
         try:
-            vectors = embed([f"{cedent} - {name}"])
+            vectors = embed([f"{cedent} - {name}".strip(" -")])
         except Exception:
             vectors = None
         if vectors:
             rows = db.execute(visible(select(Deal.id, 1 - Deal.identity_embedding.cosine_distance(vectors[0]))
                                       .where(Deal.identity_embedding.is_not(None)), person))
             semantic = {deal_id: float(sim) for deal_id, sim in rows}
-    scored = []
+    best: dict = {}
     for deal in pool:
-        by_cedent, by_name = cedent_similarity(cedent, deal.cedent), text_similarity(name, deal.name)
-        if by_cedent < CEDENT_MIN or by_name < NAME_MIN:
-            continue
-        words = 0.5 * by_cedent + 0.5 * by_name
+        by_name = text_similarity(name, deal.name) if name else 0.0
         sim = semantic.get(deal.id)
-        score = words if sim is None else 0.9 * words + 0.1 * sim
-        scored.append((deal, round(score, 3), round(words, 3), None if sim is None else round(sim, 3)))
-    scored.sort(key=lambda s: (s[1], s[0].underwriting_year or 0), reverse=True)
-    return scored[:k]
+        for contract in deal.contracts:
+            parts = {
+                "cedent": cedent_similarity(cedent, contract.cedent) if cedent else 0.0,
+                "structure": float(contract.structure == structure),
+                "name": by_name,
+                "lines": _overlap(lines, contract.lines),
+                "countries": _overlap(countries, contract.countries),
+            }
+            words = sum(CANDIDATE_WEIGHTS[key] * parts[key] for key in parts if asked[key]) / total
+            score = words if sim is None else 0.9 * words + 0.1 * sim
+            if score < CANDIDATE_MIN or (deal.id in best and best[deal.id][2] >= score):
+                continue
+            matched = [key for key, ok in (("cedent", parts["cedent"] >= CEDENT_MIN), ("structure", parts["structure"] == 1),
+                                           ("name", by_name >= NAME_MIN), ("lines", parts["lines"] > 0),
+                                           ("countries", parts["countries"] > 0)) if asked[key] and ok]
+            same = parts["cedent"] >= CEDENT_MIN and by_name >= NAME_MIN
+            best[deal.id] = (deal, contract, round(score, 3), matched, same, None if sim is None else round(sim, 3))
+    ranked = sorted(best.values(), key=lambda s: (s[2], s[0].underwriting_year or 0), reverse=True)
+    return ranked[:k]
 
 
 # ---------------------------------------------------------------- similar deals
@@ -252,14 +292,14 @@ def similar_deals(db: Session, deal: Deal, person: DealPerson, k: int = 5) -> li
     pool = db.scalars(base).all()
 
     def overlap(other: Deal) -> float:
-        return (0.5 * (other.line_of_business == deal.line_of_business) + 0.3 * (other.cedent == deal.cedent)
+        return (0.5 * bool(set(other.lines or []) & set(deal.lines or [])) + 0.3 * bool(set(other.cedents or []) & set(deal.cedents or []))
                 + 0.2 * bool(set(other.countries or []) & set(deal.countries or [])))
     ranked = sorted((d for d in pool if overlap(d) >= 0.5), key=overlap, reverse=True)
     return [(d, None) for d in ranked[:k]]
 
 
 def deal_source(deal: Deal, similarity: float | None = None) -> KnowledgeSource:
-    return KnowledgeSource(kind="deal", ref_id=f"D-{deal.number}", title=f"{deal.cedent} - {deal.name} (UWY {deal.underwriting_year})",
+    return KnowledgeSource(kind="deal", ref_id=f"D-{deal.number}", title=f"{' + '.join(deal.cedents or [deal.cedent])} - {deal.name} (UWY {deal.underwriting_year})",
                            snippet=content_text(deal)[:600], similarity=similarity, deal_id=deal.id)
 
 
@@ -300,11 +340,12 @@ def copilot_sources(db: Session, query: str, person: DealPerson, k: int = 6) -> 
     if numbers:
         named += db.scalars(visible(select(Deal).where(Deal.number.in_(numbers)), person)).all()
     lowered = " ".join(_WORDS.findall(query.lower()))
-    for cedent_name in db.scalars(select(Deal.cedent).distinct()).all():
+    for cedent_name in db.scalars(select(DealContract.cedent).distinct()).all():
         # The full name, or its first two words ("Great Lakes"): one word alone is too often plain English.
         words = _WORDS.findall(cedent_name.lower())
         if " ".join(words) in lowered or (len(words) > 1 and " ".join(words[:2]) in lowered):
-            named += db.scalars(visible(select(Deal).where(Deal.cedent == cedent_name), person)
+            with_cedent = select(DealProgram.deal_id).join(DealContract).where(DealContract.cedent == cedent_name)
+            named += db.scalars(visible(select(Deal).where(Deal.id.in_(with_cedent)), person)
                                 .order_by(Deal.underwriting_year.desc()).limit(4)).all()
     seen: set = set()
     for deal in named:

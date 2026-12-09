@@ -4,12 +4,12 @@ import uuid
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, nulls_last, or_, select
-from sqlalchemy.dialects.postgresql import array
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deals import get_deal, get_person
 from app.db import get_db
+from app.dbtypes import json_has_any, nulls_last
 from app.deals import access as deal_access
 from app.deals import offer
 from app.deals import service as deal_service
@@ -47,8 +47,8 @@ from app.pricing.schemas import (
 
 router = APIRouter(tags=["pricing"])
 
-STEP_LABELS = {"start": "first actuary: started", "hand_over": "first actuary: handed over", "done": "first actuary: done",
-               "start_review": "reviewer: started the review", "review_done": "reviewer: done"}
+STEP_LABELS = {"start": "first actuary: started", "hand_over": "first actuary: handed over, in review",
+               "done": "first actuary: done", "review_done": "reviewer: done"}
 
 
 def get_pricing(db: Session, pricing_id: uuid.UUID, person: DealPerson) -> Pricing:
@@ -145,7 +145,7 @@ def list_pricings(
     if not deal_access.sees_everything(person):
         if person.role != "underwriter" or not person.countries:
             return PricingPage(items=[], total=0)
-        stmt = stmt.where(Pricing.countries.has_any(array(person.countries)))
+        stmt = stmt.where(json_has_any(Pricing.countries, person.countries))
     if deal_id:
         stmt = stmt.where(Pricing.deal_id == deal_id)
         status = "any"
@@ -165,7 +165,7 @@ def list_pricings(
     elif status != "any":
         stmt = stmt.where(Pricing.status == status)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    order = {"priority_score": [nulls_last(Pricing.priority_score.desc())], "due_date": [nulls_last(Pricing.due_date.asc())],
+    order = {"priority_score": nulls_last(Pricing.priority_score, desc=True), "due_date": nulls_last(Pricing.due_date),
              "number": []}[sort]
     if status == "completed" and sort != "due_date":
         order = [Pricing.completed_at.desc()]  # the latest first
@@ -196,7 +196,7 @@ def pricing_insights(as_user: str = Query(...), db: Session = Depends(get_db)) -
     if not deal_access.sees_everything(person):
         if person.role != "underwriter" or not person.countries:
             return insights.compute([], workload=[])
-        stmt = stmt.where(Pricing.countries.has_any(array(person.countries)))
+        stmt = stmt.where(json_has_any(Pricing.countries, person.countries))
     return insights.compute(list(db.scalars(stmt)), workload=[ActuaryLoad(**row) for row in service.team_load(db)])
 
 
@@ -231,6 +231,8 @@ def assign_pricing(pricing_id: uuid.UUID, body: PricingAssign, db: Session = Dep
     if reviewer != p.reviewer or body.pricing_type != p.pricing_type:
         p.review_status = "waiting" if reviewer else None
         p.review_started_at = p.review_done_at = None
+        if reviewer and p.first_status in ("handed_over", "done"):  # already handed over: the new reviewer is in review
+            p.review_status, p.review_started_at = "in_review", datetime.now(timezone.utc)
     new_first, new_reviewer = body.first_actuary != p.first_actuary, reviewer and reviewer != p.reviewer
     p.pricing_type, p.first_actuary, p.reviewer = body.pricing_type, body.first_actuary, reviewer
     p.assigned_by, p.assigned_at = person.email, datetime.now(timezone.utc)
@@ -241,7 +243,8 @@ def assign_pricing(pricing_id: uuid.UUID, body: PricingAssign, db: Session = Dep
                        f"{what}. Due {p.due_date or 'not set'}.", pricing=p)
     if new_reviewer:
         service.notify(db, reviewer, "pricing_assigned", f"You review pricing #{p.number}",
-                       f"{what}. You'll be notified when the first actuary hands it over.", pricing=p)
+                       f"{what}. " + ("Already handed over: it is in review." if p.review_status == "in_review"
+                                      else "You'll be notified when the first actuary hands it over."), pricing=p)
     p.add_activity(person.email, "assigned", f"{TYPE_LABELS[body.pricing_type]} · first actuary {body.first_actuary}"
                    + (f" · reviewer {reviewer}" if reviewer else ""))
     db.commit()
@@ -434,17 +437,15 @@ def pricing_step(pricing_id: uuid.UUID, body: PricingStepRequest, db: Session = 
         if body.step == "start":
             p.first_started_at = now
         elif body.step == "hand_over":
-            p.handed_over_at = now
+            p.handed_over_at = p.review_started_at = now
+            p.review_status = "in_review"
             service.notify(db, p.reviewer, "pricing_handed_over", f"Pricing #{p.number} handed over to you",
                            f"{p.cedent} · {p.programme}, {service.scope_label(p)}: the first actuary has finished. Due {p.due_date or 'not set'}.", pricing=p)
         else:
             p.first_done_at = now
     else:
         p.review_status = to
-        if body.step == "start_review":
-            p.review_started_at = now
-        else:
-            p.review_done_at = now
+        p.review_done_at = now
     service.update_status(p)
     p.add_activity(person.email, STEP_LABELS[body.step])
     if p.status == "completed":
@@ -485,4 +486,4 @@ def mark_notifications_read(body: NotificationsRead, db: Session = Depends(get_d
     for n in db.scalars(stmt):
         n.read_at = datetime.now(timezone.utc)
     db.commit()
-    return list_notifications(as_user=body.as_user, db=db)
+    return list_notifications(as_user=body.as_user, limit=30, db=db)  # called directly: no Query defaults

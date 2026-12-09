@@ -35,7 +35,7 @@ Rules:
 - Only use what the text states. If something isn't stated, return null (or an empty list). Never guess.
 - Amounts are full numbers in the contract currency at 100% (e.g. "EUR 25m" -> 25000000).
 - "25m xs 10m": limit 25000000, retention 10000000. EPI / estimated premium income -> premium_amount.
-- One contract per layer or section. Countries are ISO codes of the territories covered.
+- One entry in "contracts" per layer or section (layers of the same structure form one contract). Countries are ISO codes of the territories covered.
 - name is the programme / treaty name WITHOUT the cedent (e.g. "Property Cat XL").
 - new_business: false if the text says renewal, true if it says new business, else null.
 - deviations: briefly quote wording that departs from standard terms (e.g. an exclusion deleted,
@@ -86,6 +86,12 @@ with its underwriter. Use ONLY the facts in DEAL, GATE, PREVIOUS YEAR, SIMILAR D
 - Do NOT recommend accepting or rejecting: the CUO decides. Be concise and concrete."""
 
 
+def where(hit: dict) -> str:
+    """' (Alpenland Versicherung · Cat XL, layer 2)' for a hit on a contract or layer; '' for the deal as a whole."""
+    bits = [x for x in (hit.get("contract"), f"layer {hit['layer']}" if hit.get("layer") else None) if x]
+    return f" ({', '.join(bits)})" if bits else ""
+
+
 def _facts(deal: Deal, previous: Deal | None, similar: list[tuple[Deal, float | None]], guidelines: list[KnowledgeSource]) -> str:
     hits = (deal.gate_result or {}).get("hits", [])
     gate = "\n".join("- " + h["label"] + (f" (layer {h['layer']})" if h.get("layer") else "") + f": {h['detail']}" for h in hits) or "- no criterion fired"
@@ -113,7 +119,8 @@ def heuristic_briefing(deal: Deal, previous: Deal | None, similar: list[tuple[De
                           + (f" (conditions: {previous.cuo_conditions})" if previous.cuo_conditions else "") + ".")
     precedents += [f"[D-{d.number}] {d.cedent} - {d.name}: CUO {d.cuo_decision.replace('_', ' ')}." for d, _ in similar if d.cuo_decision][:3]
     return TriageBriefing(
-        summary=(f"{deal.cedent} - {deal.name}, underwriting year {deal.underwriting_year}, {deal.line_of_business}, covering "
+        summary=(f"{' + '.join(deal.cedents or [deal.cedent])} - {deal.name}, underwriting year {deal.underwriting_year}, "
+                 f"{' + '.join(deal.lines or []) or 'line not set'}, {len(deal.contracts)} contract(s) in {len(deal.programs)} program(s), covering "
                  f"{countries}. Premium {eur(deal.premium_share_eur)} and limit {eur(deal.limit_share_eur)} at our share. "
                  f"In triage because: {'; '.join(h['label'].lower() for h in hits) or 'no criterion recorded'}."),
         key_risks=[f"{h['label']}: {h['detail']}" for h in hits],
@@ -128,7 +135,7 @@ def briefing(db: Session, deal: Deal, person: DealPerson) -> BriefingOut:
     if previous and not access.can_see(person, previous):
         previous = None
     similar = [(d, s) for d, s in knowledge.similar_deals(db, deal, person, k=4) if not previous or d.id != previous.id][:3]
-    topic = " ".join([deal.line_of_business or "", *(h["label"] for h in (deal.gate_result or {}).get("hits", [])),
+    topic = " ".join([*(deal.lines or []), *(h["label"] for h in (deal.gate_result or {}).get("hits", [])),
                       *(COUNTRY_NAMES.get(c, c) for c in deal.countries)])  # type: ignore[call-overload]
     guidelines = knowledge.search_guidelines(db, topic, k=3)
     sources = ([knowledge.deal_source(previous)] if previous else []) + [knowledge.deal_source(d, s) for d, s in similar] + guidelines
@@ -198,7 +205,7 @@ def ground(db: Session, person: DealPerson, turns: list[ChatTurn], deal: Deal | 
     query = f"{previous}\n{question}".strip() if previous and len(question.split()) <= 8 else question
     if deal:  # "which guidelines apply to this deal?" must search for what the deal is about, not for the words
         reasons = "; ".join(h["label"] for h in (deal.gate_result or {}).get("hits", []))
-        query += f"\n{deal.cedent} {deal.line_of_business or ''} {' '.join(deal.countries or [])} {reasons}"
+        query += f"\n{' '.join(deal.cedents or [])} {' '.join(deal.lines or [])} {' '.join(deal.countries or [])} {reasons}"
     sources = [s for s in knowledge.copilot_sources(db, query, person) if not deal or s.deal_id != deal.id]
     if not sources and not _in_scope(turns):
         return Grounded([], "", "off_topic")

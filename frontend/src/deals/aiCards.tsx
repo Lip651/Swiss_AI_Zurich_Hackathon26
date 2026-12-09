@@ -8,7 +8,8 @@ import type { DealDetail, KnowledgeSource } from '../api/types'
 import { Button, Card, ErrorBox, Field, Loading, Pill } from '../components/ui'
 import { PersonName } from './components'
 import { useDealViewer } from './context'
-import { DECISION_LABEL, formatDate, STATUS_STYLE } from './labels'
+import { DECISION_LABEL, formatDate, isSentBack, STATUS_STYLE } from './labels'
+import { cedentsLabel } from './contracts'
 
 /** Text with [D-123] / [G-...] citations turned into links / chips. Unknown refs are shown struck through. */
 export function Cited({ text, sources }: { text: string; sources: KnowledgeSource[] }) {
@@ -71,11 +72,11 @@ export function SimilarDealsCard({ deal }: { deal: DealDetail }) {
         {rows.map((s) => (
           <li key={s.deal.id}>
             <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-              <Link to={`/deals/${s.deal.id}`} className="font-medium hover:text-accent">#{s.deal.number} {s.deal.cedent} · {s.deal.name}</Link>
+              <Link to={`/deals/${s.deal.id}`} className="font-medium hover:text-accent">#{s.deal.number} {cedentsLabel(s.deal)} · {s.deal.name}</Link>
               {s.similarity != null && <span className="font-mono text-[11px] text-muted" title="Embedding similarity of the whole deal">{Math.round(s.similarity * 100)}%</span>}
             </p>
             <p className="text-xs text-muted">
-              UWY {s.deal.underwriting_year} · {s.deal.line_of_business} · {STATUS_STYLE[s.deal.status][1].toLowerCase()}
+              UWY {s.deal.underwriting_year} · {s.deal.lines.join(" + ") || "no line"} · {STATUS_STYLE[s.deal.status][1].toLowerCase()}
               {s.deal.cuo_decision && ` · CUO ${DECISION_LABEL[s.deal.cuo_decision].toLowerCase()}`}
               {s.renewal_chain && ' · same programme'}
             </p>
@@ -92,7 +93,7 @@ export function SimilarDealsCard({ deal }: { deal: DealDetail }) {
 export function BriefingCard({ deal }: { deal: DealDetail }) {
   const { person, role } = useDealViewer()
   const draft = useDraftBriefing()
-  if (deal.status !== 'triage_required' && !deal.briefing) return null
+  if (deal.status !== 'triage_required' && (!deal.briefing || isSentBack(deal))) return null  // sent back: no triage case any more
   const canDraft = deal.status === 'triage_required' && (role === 'cuo' || role === 'admin' || person?.email === deal.underwriter)
   const b = deal.briefing
   const sources = b?.sources ?? []

@@ -2,6 +2,7 @@
 // pops up as a toast (and as a desktop alert when the person allowed them and the tab is in the background).
 import { Bell, BellRing, CheckCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useMarkRead, useNotifications } from '../api/pricingHooks'
 import type { AppNotification } from '../api/types'
@@ -56,8 +57,9 @@ export default function NotificationBell() {
   }
   return (
     <div ref={box} className="relative">
-      {arrived.length > 0 && (
-        <div className="fixed right-4 bottom-4 z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2" role="status" aria-live="polite">
+      {/* In a portal: the header's backdrop blur would otherwise pin "fixed" to the header and clip the toasts. */}
+      {arrived.length > 0 && createPortal(
+        <div className="fixed top-20 right-4 z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2" role="status" aria-live="polite">
           {arrived.map((n) => (
             <div key={n.id} className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 shadow-pop">
               <BellRing size={16} className="mt-0.5 shrink-0 text-accent" />
@@ -68,7 +70,8 @@ export default function NotificationBell() {
               <button type="button" aria-label="Dismiss" onClick={() => setArrived((prev) => prev.filter((x) => x.id !== n.id))} className="rounded p-0.5 text-muted hover:text-ink"><X size={14} /></button>
             </div>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
       <button type="button" onClick={() => setOpen(!open)} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         className="relative grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-muted shadow-card transition hover:text-ink">

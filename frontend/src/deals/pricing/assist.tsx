@@ -29,7 +29,9 @@ export function CandidateList({ name, candidates, value, onChange, limit = 4 }: 
               <span className="font-medium">{c.name}</span>
               {i === 0 && <Pill className="bg-ai-soft text-ai">suggested</Pill>}
               {c.at_capacity && <Pill className="bg-red-50 text-red-700 ring-1 ring-red-200">at capacity</Pill>}
-              <span className="ml-auto font-mono text-[11px] text-muted tabular" title="0-1, weighted: line, country, continuity, availability">{c.score.toFixed(2)}</span>
+              <span className="ml-auto font-mono text-[11px] text-muted tabular" title="Suggestion score, 0-1: line and country experience, continuity and availability, weighted (Rules > Pricing)">
+                match {Math.round(c.score * 100)}%
+              </span>
             </span>
             <span className="mt-0.5 block text-[11px] leading-snug text-muted">{c.reasons.join(' · ')}</span>
           </span>
@@ -110,13 +112,14 @@ export function TeamLoadCard() {
             <Avatar name={a.name} email={a.email} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{a.name}{a.is_pricing_lead && <span className="ml-1 text-[11px] font-normal text-amber-600">lead</span>}</span>
-              <span className="block text-[11px] text-muted">{a.open_first} pricing{a.open_first === 1 ? '' : 's'} + {a.open_review} review{a.open_review === 1 ? '' : 's'} · {a.completed_30d} done in 30 days</span>
+              <span className="block text-[11px] text-muted">{a.open_first} open pricing{a.open_first === 1 ? '' : 's'} + {a.open_review} open review{a.open_review === 1 ? '' : 's'}</span>
+              <span className="block text-[11px] text-muted">{a.completed_30d} pricing{a.completed_30d === 1 ? '' : 's'} completed as first actuary in the last 30 days</span>
             </span>
-            <LoadBar open={Math.round(a.open_first + 0.5 * a.open_review)} capacity={a.capacity} />
+            <LoadBar open={a.open_first + 0.5 * a.open_review} capacity={a.capacity} />
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-muted">Open pricings count fully, open reviews half, against each actuary's capacity.</p>
+      <p className="mt-2 text-[11px] text-muted">Load = open pricings + half the open reviews, out of the actuary capacity (Rules → Actuary capacity). Open = assigned or in progress, right now.</p>
     </div>
   )
 }

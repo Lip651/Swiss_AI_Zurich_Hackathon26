@@ -1,7 +1,7 @@
 // React Query hooks for the reinsurance deal module (one per backend endpoint, like hooks.ts).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, API_BASE, ApiError, unwrap } from './client'
-import type { DealCreate, DealDecision, DealListParams, DealReferralAction, DealRules, DealUpdate, FileKind, ShareEntry, Structure } from './types'
+import type { CountryCode, DealCreate, DealDecision, DealListParams, DealReferralAction, DealRules, DealUpdate, FileKind, LineOfBusiness, ShareEntry, Structure } from './types'
 
 export const dealKeys = {
   reference: ['deal-reference'] as const,
@@ -11,7 +11,7 @@ export const dealKeys = {
   deals: (params: DealListParams) => ['deals', params] as const,
   deal: (id: string, asUser: string) => ['deal', id, asUser] as const,
   meetings: (asUser: string) => ['deal-meetings', asUser] as const,
-  renewals: (asUser: string, cedent: string, name: string, exclude?: string) => ['deal-renewals', asUser, cedent, name, exclude ?? ''] as const,
+  candidates: (asUser: string, q: ContractCandidateQuery) => ['deal-candidates', asUser, q] as const,
   similar: (id: string, asUser: string) => ['deal-similar', id, asUser] as const,
 }
 
@@ -113,7 +113,7 @@ export const useDealAction = () => {
       | ({ dealId: string; action: 'referral'; decision: DealReferralAction['action'] } & Omit<DealReferralAction, 'action'>)
       | { dealId: string; action: 'quote' | 'fots' | 'write' | 'response'; by: string; shares: ShareEntry[]; note?: string | null; offer_deadline?: string | null }
       | { dealId: string; action: 'fot_reprice'; by: string; notes: string; pricing_ids: string[]; due_date: string | null; referral_again: boolean }
-      | { dealId: string; action: 'sap_registered'; by: string }) => {
+      | { dealId: string; action: 'sap_registered'; by: string; sap_numbers?: { contract_id: string; sap_number: string }[] }) => {
       const path = { params: { path: { deal_id: a.dealId } } }
       switch (a.action) {
         case 'submit': return unwrap(api.POST('/api/deals/{deal_id}/submit', { ...path, body: { by: a.by } }))
@@ -132,7 +132,7 @@ export const useDealAction = () => {
           const { dealId: _id, action: _a, ...body } = a
           return unwrap(api.POST('/api/deals/{deal_id}/fot-repricing', { ...path, body }))
         }
-        case 'sap_registered': return unwrap(api.POST('/api/deals/{deal_id}/sap-registered', { ...path, body: { by: a.by } }))
+        case 'sap_registered': return unwrap(api.POST('/api/deals/{deal_id}/sap-registered', { ...path, body: { by: a.by, sap_numbers: a.sap_numbers ?? [] } }))
         case 'referral': {
           const { dealId: _id, action: _a, decision, ...rest } = a
           return unwrap(api.POST('/api/deals/{deal_id}/referral', { ...path, body: { ...rest, action: decision } }))
@@ -178,10 +178,9 @@ export const dealFileUrl = (dealId: string, fileId: string, asUser: string) =>
 
 export const useUpdateDealRules = () => {
   const qc = useQueryClient()
-  const invalidate = useInvalidateDeals()
   return useMutation({
     mutationFn: ({ by, rules }: { by: string; rules: DealRules }) => unwrap(api.PUT('/api/deals/rules', { body: { by, rules } })),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: dealKeys.rules }); invalidate() },
+    onSuccess: () => qc.invalidateQueries(),  // rules feed everything: priorities, EUR amounts, the gate preview, actuary capacity
   })
 }
 
@@ -192,13 +191,23 @@ export const useExtractSubmission = () =>
     mutationFn: (body: { by: string; text: string }) => unwrap(api.POST('/api/deals/extract', { body })),
   })
 
-/** Earlier deals of the same programme (cedent + deal name). Pass empty strings to skip. */
-export const useRenewalCandidates = (asUser: string | undefined, cedent: string, name: string, exclude?: string) =>
+export type ContractCandidateQuery = {
+  name: string
+  cedent: string
+  structure?: Structure
+  countries: CountryCode[]
+  lines: LineOfBusiness[]
+  exclude?: string
+}
+
+/** Past contracts like the one being set up, closest first (best contract per deal). Needs a cedent or a deal name. */
+export const useContractCandidates = (asUser: string | undefined, q: ContractCandidateQuery) =>
   useQuery({
-    queryKey: dealKeys.renewals(asUser ?? '', cedent, name, exclude),
-    queryFn: () => unwrap(api.GET('/api/deals/renewal-candidates', { params: { query: { as_user: asUser!, cedent, name, exclude } } })),
-    enabled: !!asUser && cedent.length >= 3 && name.length >= 3,
+    queryKey: dealKeys.candidates(asUser ?? '', q),
+    queryFn: () => unwrap(api.GET('/api/deals/contract-candidates', { params: { query: { as_user: asUser!, ...q } } })),
+    enabled: !!asUser && (q.cedent.length >= 3 || q.name.length >= 3),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,  // keep the list while the next one loads
   })
 
 export const fetchRenewalTemplate = (dealId: string, asUser: string) =>
@@ -244,7 +253,7 @@ export const useDealChat = (dealId: string, asUser: string | undefined) =>
 export const usePostChat = () => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ dealId, ...body }: { dealId: string; by: string; structure: Structure; body: string }) =>
+    mutationFn: ({ dealId, ...body }: { dealId: string; by: string; contract_id: string; body: string }) =>
       unwrap(api.POST('/api/deals/{deal_id}/chat', { params: { path: { deal_id: dealId } }, body })),
     onSuccess: (_, { dealId }) => qc.invalidateQueries({ queryKey: ['deal-chat', dealId] }),
   })

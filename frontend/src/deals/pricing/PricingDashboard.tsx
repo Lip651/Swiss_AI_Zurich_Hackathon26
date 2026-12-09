@@ -28,7 +28,7 @@ export default function PricingDashboard() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <Kpi label="Open pricings" value={String(k.open_total)} how={`${k.to_assign} to assign, ${k.in_progress} assigned or in progress`} />
             <Kpi label="Past due date" value={String(k.overdue)} how="Open pricings past their pricing due date" />
-            <Kpi label="Reviews waiting" value={String(k.reviews_waiting)} how="Handed over, review not started yet" />
+            <Kpi label="In review" value={String(k.in_review)} how="Handed over to the reviewer, review not done yet" />
             <Kpi label="On time" value={pct(k.on_time_rate)} how={`Completed by the pricing due date, last 12 months (${k.on_time} on time, ${k.late} late)`} />
             <Kpi label="Time to complete" value={duration(k.median_hours_to_complete)} how={`Median, assigned to completed, waiting time included (${k.completed_12m} pricings, last 12 months)`} />
           </div>

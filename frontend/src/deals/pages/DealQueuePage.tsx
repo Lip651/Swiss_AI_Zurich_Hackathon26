@@ -7,6 +7,7 @@ import { Button, EmptyState, ErrorBox, Loading, PageHeader } from '../../compone
 import { Countries, Deadline, DealStatusPill, MeetingLine, PersonName, PriorityMeter } from '../components'
 import { useDealViewer } from '../context'
 import { short } from '../labels'
+import { cedentsLabel } from '../contracts'
 
 type Sort = NonNullable<DealListParams['sort']>
 
@@ -19,7 +20,7 @@ const TABS: Record<DealRole, { view: DealView; label: string; hint: string }[]> 
   underwriter: [
     { view: 'action', label: 'My to-do', hint: 'Your deals waiting for you: setup, deals without triage, referrals without the CUO, offers (quote, FOTs, write), the cedent\'s answers and SAP.' },
     { view: 'mine', label: 'My deals', hint: 'Every deal you own, at any stage.' },
-    { view: 'all', label: 'My offices', hint: "Open deals covering your countries, including your colleagues' deals (read-only)." },
+    { view: 'all', label: 'My offices', hint: "Deals covering your countries, including your colleagues' deals (read-only). Declined, rejected and SAP-registered deals are under Show closed." },
   ],
   cuo: [
     { view: 'action', label: 'Triage & referral', hint: 'Deals waiting for you: triage (the gate sent them) and CUO referrals (every pricing ready), highest priority first.' },
@@ -31,7 +32,7 @@ const TABS: Record<DealRole, { view: DealView; label: string; hint: string }[]> 
     { view: 'all', label: 'All deals', hint: 'Every open deal.' },
   ],
   admin: [
-    { view: 'action', label: 'Open deals', hint: 'Every deal before pricing.' },
+    { view: 'action', label: 'Open deals', hint: 'Every deal before pricing, and deals in referral.' },
     { view: 'all', label: 'All deals', hint: 'Every deal.' },
   ],
 }
@@ -119,9 +120,9 @@ export default function DealQueuePage() {
                   <tr key={d.id} className="group cursor-pointer transition hover:bg-accent-soft/40" onClick={() => navigate(`/deals/${d.id}`)}>
                     <td className="py-3 pr-3 pl-5 whitespace-nowrap"><PriorityMeter score={d.priority_score} /></td>
                     <td className="max-w-md px-3 py-3">
-                      <p className="font-medium text-ink group-hover:text-accent">{d.cedent} · {d.name}</p>
+                      <p className="font-medium text-ink group-hover:text-accent">{cedentsLabel(d) || 'Cedent not entered yet'} · {d.name}</p>
                       <p className="mt-0.5 font-mono text-[11px] text-muted">
-                        #{d.number} · UWY {d.underwriting_year ?? '–'} · {d.line_of_business ?? 'no line yet'} · {d.contract_count} contract{d.contract_count === 1 ? '' : 's'}
+                        #{d.number} · UWY {d.underwriting_year ?? '–'} · {d.lines.join(' + ') || 'no line yet'} · {d.program_count > 1 ? `${d.program_count} programs · ` : ''}{d.contract_count} contract{d.contract_count === 1 ? '' : 's'}
                         {!d.new_business && ' · renewal'}{d.source === 'demo' && ' · demo'}
                       </p>
                     </td>
@@ -129,7 +130,10 @@ export default function DealQueuePage() {
                     <td className="px-3 py-3"><Deadline date={d.quote_deadline} /></td>
                     <td className="px-3 py-3 text-right font-mono text-xs tabular">{d.contract_count ? `EUR ${short(d.premium_share_eur)}` : '–'}</td>
                     <td className="px-3 py-3 text-xs"><PersonName email={d.underwriter} you={person?.email} /></td>
-                    <td className="px-3 py-3"><span className="flex flex-col items-start gap-1"><DealStatusPill deal={d} /><MeetingLine deal={d} /></span></td>
+                    <td className="px-3 py-3"><span className="flex flex-col items-start gap-1"><DealStatusPill deal={d} /><MeetingLine deal={d} />
+                      {d.status === 'ready_for_pricing' && d.pricings_total > 0 && (
+                        <span className="text-[11px] text-muted">Pricing: {d.pricings_done} of {d.pricings_total} done</span>
+                      )}</span></td>
                   </tr>
                 ))}
               </tbody>

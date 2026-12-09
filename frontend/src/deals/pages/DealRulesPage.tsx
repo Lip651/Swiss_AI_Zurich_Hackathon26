@@ -186,6 +186,10 @@ function RulesForm({ initial, onSave, saving }: { initial: DealRules; onSave: (r
           <Num label="Continuity" value={pricing.assign_continuity_weight ?? 0} onChange={(v) => setPricing({ assign_continuity_weight: v })} step="0.05" />
           <Num label="Availability" value={pricing.assign_availability_weight ?? 0} onChange={(v) => setPricing({ assign_availability_weight: v })} step="0.05" />
         </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-4">
+          <Num label="Actuary capacity" value={pricing.actuary_capacity ?? 10} onChange={(v) => setPricing({ actuary_capacity: v })} step="1"
+            hint="Open pricings each actuary can carry (open reviews count half). The same for every actuary." />
+        </div>
       </Card>
 
       <Card title="Exchange rates to EUR">

@@ -30,30 +30,47 @@ CUO conditions and discussion notes are recorded in the deal's activity history.
 
 ## Data
 
-**Deal**: cedent, broker (or direct), countries, underwriting year, inception, expiry, multi-year
-flag, line of business, business type (treaty / facultative), new vs. renewal, submission text
-(broker email / slip), optional cedent files (triangles, historical losses, exposures: Excel / CSV /
-PDF upload, none compulsory), underwriter, "renewal of" link, priority (0–1).
+A deal is a hierarchy: **deal → programs → contracts → layers**.
 
-**Contract** (1..n per deal): a structure (quota share, surplus, XL per risk, XL cat, stop loss) with
-its **layers** (1..n). All layers of the same structure are **one contract**: they are always bundled
-and go through the flow together (one pricing, one chat), and they share the contract's **terms**
-(commission, profit commission, unlimited reinstatements, deviations from guidelines, entered once).
-Per layer: limit, retention / attachment, premium (EPI), currency, our share %, lines of business.
+**Deal**: the contracts the underwriter treats as one for the underwriting decision (it should hold
+every contract whose decision depends on the others; unlike a bouquet, which the cedent defines with a
+commercial focus). Name, broker (or direct), underwriting year, inception, expiry, multi-year flag,
+business type (treaty / facultative), new vs. renewal, submission text (broker email / slip), optional
+cedent files (triangles, historical losses, exposures: Excel / CSV / PDF upload, none compulsory),
+underwriter, "renewal of" link, priority (0–1). Its **cedents, countries, lines of business and SAP
+numbers** are the union of its programs and contracts (shown on the deal, used for search and visibility).
+
+**Program** (1..n per deal): contracts (or parts of them) with a **common exposure**. A name and **one
+or more lines of business**.
+
+**Contract** (1..n per program): the legally binding agreement with **one cedent**. One **structure**
+(quota share, surplus, XL per risk, XL cat, stop loss), one currency, the **countries** it is exposed to
+(usually the underwriter's country, others can be added), its **SAP number** (known for renewals,
+required to confirm the SAP registration), and its **terms** (commission, profit commission, unlimited
+reinstatements, deviations from guidelines). A deal can hold contracts of several cedents.
+
+**Layer** (1..n per contract): limit, retention / attachment, premium (EPI), our share %. The layers of
+a contract always go through the flow together (one pricing, one chat); the offer shares (quoted, FOTs,
+written, signed) are per layer.
 
 Amounts are converted to **EUR** with an admin-editable rate table.
 
 ## Intake and renewals
 
-Deals are created manually by an assistant. If the deal already exists or was evaluated before,
-its values are the default: the app finds candidates with **RAG** (similarity search over past
-deals), driven by **cedent + deal name**. Copying takes everything except dates (underwriting year
-+1, inception/expiry rolled forward, status reset to Received, linked as "renewal of"). The previous
-gate result, CUO decision, conditions and notes are shown on the new deal.
+Deals are created manually by an assistant (or the admin) on **New deal**; only the name is needed to
+save. Beside the setup, **similar past contracts** are ranked against the contract being edited (cedent,
+structure, deal name, the program's lines, countries; RAG over past deals when embeddings are configured,
+see AI below). Picking one copies its **whole deal** (name, broker, flags, programs, contracts with SAP
+numbers, layers with amounts marked "copied · check" until edited). The new deal keeps its own
+underwriting year; the past dates (period, quote deadline, pricing due) move by the difference in years.
+Only a past deal of the **same programme** (same cedent, nearly the same deal name) is linked as
+"renewal of" and sets the deal to renewal; its gate result, CUO decision, conditions and notes are then
+shown on the new deal, and the pricing finds the previous year's pricing through the link.
 
 ## Gate (fixed, admin-editable rules; never AI)
 
-Evaluated per contract; **any hit makes the whole deal "Triage required"**. Each result shows which
+Client and line criteria are checked for every cedent and every program line, territory and terms per
+contract (its own countries), size per layer; **any hit makes the whole deal "Triage required"**. Each result shows which
 criteria fired, on which contract, and the rule version.
 
 - Size: limit, premium or exposure at our share (EUR) above thresholds
@@ -82,16 +99,20 @@ a new round: any ad-hoc slot is cleared.
 1. **Pre-fill** the submission setup from a pasted broker email / slip. Nothing is saved: every field the
    AI filled is marked "AI · check" until a person touches it. Cedent and broker names are snapped to the
    lists when close. Without a model, the button says so.
-2. **Renewal matching** ("we have seen this programme before"). Every text is first put in one **unified
+2. **Similar past contracts** (beside the setup; "same programme" = renewal). Every text is first put in one **unified
    wording**, for word comparisons and embeddings alike: "Excess of Loss" -> "XL", "Aggregate Excess of
-   Loss" -> "Agg XL", "Surplus" -> "Spls", "Quota Share" -> "QS" (and "Catastrophe" -> "Cat"). The match is
-   then decided by cedent + deal name compared as words (legal suffixes and typos tolerated); the
-   embedding similarity is shown and adds 10% to the score. Measured on the unified wording: embeddings
+   Loss" -> "Agg XL", "Surplus" -> "Spls", "Quota Share" -> "QS" (and "Catastrophe" -> "Cat"). The
+   contracts in the database are ranked against the contract being edited: cedent 35%, structure 20%,
+   deal name 20%, the program's lines 15%, countries 10% (re-weighted over what is filled in; best
+   contract per deal; below 40% not shown). A match with the same cedent and nearly the same deal name
+   (legal suffixes and typos tolerated) is marked **same programme**: most likely last year's version.
+   The embedding similarity of "cedent - deal name" adds 10% to the score. Measured on the unified wording: embeddings
    put a renamed programme (0.90) in the same range as another programme of the same cedent (0.86-0.95,
-   e.g. "Motor XL" vs "Motor Agg XL" 0.95), so they support but don't decide. A same-year match is shown
-   as a possible duplicate.
-   Copying takes every field except dates (rolled forward a year) and links the deal as "renewal of";
-   the earlier triage outcome is then shown on the deal.
+   e.g. "Motor XL" vs "Motor Agg XL" 0.95), so they support but don't decide. A same-year match of the same
+   programme is shown as a possible duplicate.
+   Using one copies its whole deal (name, broker, dates, programs, contracts with SAP numbers, layers with amounts marked
+   "copied · check"). The deal keeps its underwriting year and every date (period, quote deadline, pricing due) moves to it; only the same
+   programme is linked as "renewal of" (the pricing's previous year), and the earlier triage outcome is then shown on the deal.
 3. **Similar past deals**: closed deals (ready for pricing, declined, rejected) closest by embedding.
 4. **Triage briefing** for the CUO: summary, key risks, precedents, questions. Grounded only in the deal,
    the gate result, last year, similar deals and matching guideline sections; citations it wasn't given are
@@ -140,7 +161,7 @@ completed, the criteria that fire most.
 |---|---|---|
 | 1. Workflow core | Tables, roles and visibility, gate, priority, lifecycle, CUO decision, file upload, admin rules page, synthetic demo deals, deal list and deal screen | Done |
 | 2. CUO side | Weekly 1:1 agendas per underwriter, "deadline before the meeting" flag, ad-hoc slots, editable weekly slots | Done |
-| 3. AI | Setup pre-fill from a broker email, renewal matching (cedent + deal name, embeddings support), similar deals, triage briefing, Copilot | Done |
+| 3. AI | Setup pre-fill from a broker email, similar past contracts (renewals marked; embeddings support), similar deals, triage briefing, Copilot | Done |
 | 4. Dashboard and docs | KPIs dashboard, user guide ([wiki page 1](../wiki/01-Reinsurance-Deal-Triage.md)) | Done |
 | 5. Team | Messages (channels, direct messages, AI-drafted escalations), team workload, knowledge base screen | Done |
 
@@ -153,10 +174,10 @@ completed, the criteria that fire most.
 | `backend/app/deals/priority.py` | The 0-1 priority formula |
 | `backend/app/deals/access.py` | Who may see and do what |
 | `backend/app/deals/meetings.py` | When a triage-required deal is discussed, and the deadline flag |
-| `backend/app/deals/knowledge.py` | Deal embeddings, renewal matching, similar deals, Copilot retrieval (visibility-filtered) |
+| `backend/app/deals/knowledge.py` | Deal embeddings, similar past contracts, similar deals, Copilot retrieval (visibility-filtered) |
 | `backend/app/deals/ai.py` | Pre-fill extraction, triage briefing (with a rule-based fallback), Copilot prompts and refusal |
 | `backend/app/deals/insights.py` | The dashboard KPIs (plain Python, tested) |
-| `backend/app/api/deal_ai.py` | The AI endpoints (`/api/deals/extract`, `/renewal-candidates`, `/{id}/similar`, `/{id}/briefing`, `/copilot/stream`) |
+| `backend/app/api/deal_ai.py` | The AI endpoints (`/api/deals/extract`, `/contract-candidates`, `/{id}/renewal-template`, `/{id}/similar`, `/{id}/briefing`, `/copilot/stream`) |
 | `backend/app/kb/deals/guidelines.md` | Synthetic underwriting guidelines: one citable document per `##` section |
 | `backend/app/api/deals.py` | The `/api/deals` endpoints |
 | `backend/app/deals/messaging.py`, `backend/app/api/messages.py` | Channels, membership, messages, escalations and drafts (`/api/messages`) |

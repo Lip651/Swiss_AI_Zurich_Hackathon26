@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, ErrorBox, Field, inputClass, Loading, PageHea
 import { ActivityList, Countries, Deadline, DealStatusPill, GateCard, MeetingCard, PersonName, PriorityCard } from '../components'
 import { useDealViewer } from '../context'
 import { useDealCopilot } from '../copilotContext'
-import { DECISION_LABEL, FILE_KIND_LABEL, formatDate, money, short } from '../labels'
+import { DECISION_LABEL, FILE_KIND_LABEL, formatDate, isSentBack, money, short } from '../labels'
 import SetupForm from '../SetupForm'
 import { BriefingCard, PreviousCard, SimilarDealsCard } from '../aiCards'
 import DealPricingCard from '../pricing/DealPricingCard'
@@ -17,75 +17,90 @@ import OfferCard from '../OfferCard'
 import ReferralCard from '../ReferralCard'
 import ContractChatCard from '../ContractChat'
 import MessageDialog from '../MessageDialog'
-import { contractGroups, layersLabel } from '../contracts'
+import { cedentsLabel, dealContracts, layersLabel, refOf } from '../contracts'
 
+/** The saved setup as form input: ids kept (so contracts keep their pricings and chat), computed fields left out. */
 const fieldsOf = (d: DealDetail): DealFields => ({
-  name: d.name, cedent: d.cedent, broker: d.broker, countries: d.countries, underwriting_year: d.underwriting_year,
+  name: d.name, broker: d.broker, underwriting_year: d.underwriting_year,
   inception: d.inception, expiry: d.expiry, quote_deadline: d.quote_deadline, multi_year: d.multi_year,
-  pricing_due_date: d.pricing_due_date, line_of_business: d.line_of_business, business_type: d.business_type, new_business: d.new_business, retro: d.retro,
+  pricing_due_date: d.pricing_due_date, business_type: d.business_type, new_business: d.new_business, retro: d.retro,
   submission_text: d.submission_text, renewal_of: d.renewal_of,
-  contracts: d.contracts.map(({ id: _id, limit_share_eur: _l, premium_share_eur: _p, ...c }) => c),
+  programs: d.programs.map((p) => ({
+    id: p.id, name: p.name, lines: p.lines,
+    contracts: p.contracts.map((c) => ({
+      id: c.id, cedent: c.cedent, sap_number: c.sap_number, structure: c.structure, currency: c.currency, countries: c.countries,
+      commission_pct: c.commission_pct, profit_commission_pct: c.profit_commission_pct, unlimited_reinstatements: c.unlimited_reinstatements,
+      deviations: c.deviations,
+      layers: c.layers.map((x) => ({ id: x.id, layer: x.layer, limit_amount: x.limit_amount, retention_amount: x.retention_amount, premium_amount: x.premium_amount, share_pct: x.share_pct })),
+    })),
+  })),
 })
 
 // ---------------------------------------------------------------- read-only setup
 
 function SetupSummary({ deal }: { deal: DealDetail }) {
   const { data: reference } = useDealReference()
-  const groups = contractGroups(deal.contracts)
+  const contracts = dealContracts(deal)
+  const layers = contracts.reduce((n, c) => n + c.layers.length, 0)
   return (
     <>
       <Card title="Submission setup">
         <dl className="grid gap-x-8 md:grid-cols-2">
-          <Field label="Cedent">{deal.cedent}</Field>
+          <Field label={deal.cedents.length > 1 ? 'Cedents' : 'Cedent'}>{deal.cedents.join(', ') || deal.cedent || '–'}</Field>
           <Field label="Broker">{deal.broker ?? 'Direct'}</Field>
           <Field label="Countries"><Countries codes={deal.countries} /></Field>
-          <Field label="Line of business">{deal.line_of_business}</Field>
+          <Field label={deal.lines.length > 1 ? 'Lines of business' : 'Line of business'}>{deal.lines.join(', ') || '–'}</Field>
           <Field label="Business">{deal.business_type === 'treaty' ? 'Treaty' : 'Facultative'} · {deal.new_business ? 'new business' : 'renewal'}</Field>
           <Field label="Underwriting year">{deal.underwriting_year}</Field>
           <Field label="Period">{formatDate(deal.inception)} to {formatDate(deal.expiry)}</Field>
           <Field label="Quote deadline"><Deadline date={deal.quote_deadline} /></Field>
           <Field label="Terms">{[deal.multi_year && 'multi-year', deal.retro && 'retrocession'].filter(Boolean).join(', ') || 'standard'}</Field>
+          <Field label="SAP numbers">{deal.sap_numbers.join(', ') || 'none yet'}</Field>
         </dl>
       </Card>
-      <Card title={<>Contracts ({groups.length}){deal.contracts.length > groups.length && <span className="font-normal text-muted"> · {deal.contracts.length} layers</span>}</>} padded={false}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-line bg-canvas/60 text-[11px] font-semibold tracking-wider text-muted uppercase">
-              <tr>
-                <th className="py-2 pr-3 pl-4">Layer</th><th className="px-3 py-2">Lines</th><th className="px-3 py-2 text-right">Limit</th>
-                <th className="px-3 py-2 text-right">Retention</th><th className="px-3 py-2 text-right">Premium</th><th className="px-3 py-2 text-right">Share</th>
-                <th className="px-3 py-2 text-right">@ share (EUR)</th>
-              </tr>
-            </thead>
-            {groups.map((g) => {
-              const t = g.layers[0]  // the terms are the contract's, the same on every layer
-              const terms = [t.commission_pct != null && `comm. ${t.commission_pct}%`, t.profit_commission_pct != null && `PC ${t.profit_commission_pct}%`,
-                t.unlimited_reinstatements && 'unlimited reinstatements'].filter(Boolean).join(' · ')
-              return (
-                <tbody key={g.structure} className="divide-y divide-line border-b border-line last:border-b-0">
-                  <tr className="bg-canvas/40">
-                    <td colSpan={7} className="py-2 pr-3 pl-4">
-                      <span className="font-medium">{reference?.structure_labels[g.structure] ?? g.structure}</span>
-                      <span className="text-xs text-muted"> · {layersLabel(g.layers.map((c) => c.layer))} · terms: {terms || 'none stated'}</span>
-                      {t.deviations && <span className="ml-2 text-xs text-orange-700">Deviation: {t.deviations}</span>}
-                    </td>
+      <Card title={<>Programs and contracts <span className="font-normal text-muted">· {deal.programs.length} program{deal.programs.length === 1 ? '' : 's'} · {contracts.length} contract{contracts.length === 1 ? '' : 's'} · {layers} layer{layers === 1 ? '' : 's'}</span></>} padded={false}>
+        {deal.programs.map((p) => (
+          <div key={p.id} className="border-b border-line last:border-b-0">
+            <p className="bg-canvas/60 px-4 py-2 text-sm"><span className="font-semibold">{p.name}</span><span className="text-xs text-muted"> · {p.lines.join(' + ') || 'no line'}</span></p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="border-b border-line text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <tr>
+                    <th className="py-2 pr-3 pl-6">Layer</th><th className="px-3 py-2 text-right">Limit</th>
+                    <th className="px-3 py-2 text-right">Retention</th><th className="px-3 py-2 text-right">Premium</th><th className="px-3 py-2 text-right">Share</th>
+                    <th className="px-3 py-2 text-right">@ share (EUR)</th>
                   </tr>
-                  {g.layers.map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-2 pr-3 pl-6 font-mono">{c.layer}</td>
-                      <td className="px-3 py-2 text-xs">{c.lines?.length ? c.lines.join(' + ') : deal.line_of_business}</td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.limit_amount, c.currency ?? 'EUR')}</td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.retention_amount, c.currency ?? 'EUR')}</td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(c.premium_amount, c.currency ?? 'EUR')}</td>
-                      <td className="px-3 py-2 text-right tabular">{c.share_pct}%</td>
-                      <td className="px-3 py-2 text-right text-xs text-muted tabular">limit {short(c.limit_share_eur)}<br />premium {short(c.premium_share_eur)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              )
-            })}
-          </table>
-        </div>
+                </thead>
+                {p.contracts.map((c) => {
+                  const terms = [c.commission_pct != null && `comm. ${c.commission_pct}%`, c.profit_commission_pct != null && `PC ${c.profit_commission_pct}%`,
+                    c.unlimited_reinstatements && 'unlimited reinstatements'].filter(Boolean).join(' · ')
+                  return (
+                    <tbody key={c.id} className="divide-y divide-line border-b border-line last:border-b-0">
+                      <tr className="bg-canvas/30">
+                        <td colSpan={6} className="py-2 pr-3 pl-4">
+                          <span className="font-medium">{c.cedent}</span>
+                          <span className="text-muted"> · {reference?.structure_labels[c.structure] ?? c.structure}</span>
+                          <span className="text-xs text-muted"> · {layersLabel(c.layers.map((x) => x.layer ?? 1))} · {c.currency} · <Countries codes={c.countries} /> · SAP {c.sap_number ?? '–'} · terms: {terms || 'none stated'}</span>
+                          {c.deviations && <span className="ml-2 text-xs text-orange-700">Deviation: {c.deviations}</span>}
+                        </td>
+                      </tr>
+                      {c.layers.map((x) => (
+                        <tr key={x.id}>
+                          <td className="py-2 pr-3 pl-6 font-mono">{x.layer}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(x.limit_amount, c.currency ?? 'EUR')}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(x.retention_amount ?? 0, c.currency ?? 'EUR')}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap tabular">{money(x.premium_amount, c.currency ?? 'EUR')}</td>
+                          <td className="px-3 py-2 text-right tabular">{x.share_pct}%</td>
+                          <td className="px-3 py-2 text-right text-xs text-muted tabular">limit {short(x.limit_share_eur)}<br />premium {short(x.premium_share_eur)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  )
+                })}
+              </table>
+            </div>
+          </div>
+        ))}
       </Card>
       {deal.submission_text && (
         <Card title="Submission text"><p className="text-sm whitespace-pre-line text-slate-700">{deal.submission_text}</p></Card>
@@ -171,7 +186,9 @@ function ActionsCard({ deal }: { deal: DealDetail }) {
 function waitingOn(deal: DealDetail): ReactNode {
   switch (deal.status) {
     case 'received':
-    case 'setup': return <>Waiting for the submission setup{deal.underwriter ? <> and <PersonName email={deal.underwriter} /> to submit it</> : ''}.</>
+    case 'setup':
+      if (isSentBack(deal)) return <>Sent back for rework by the CUO: waiting for <PersonName email={deal.underwriter} /> to rework the setup and resubmit it.</>
+      return <>Waiting for the submission setup{deal.underwriter ? <> and <PersonName email={deal.underwriter} /> to submit it</> : ''}.</>
     case 'triage_required': return 'Waiting for the triage discussion with the CUO.'
     case 'triage_not_required': return <>Waiting for <PersonName email={deal.underwriter} /> to complete the triage or decline.</>
     case 'ready_for_pricing': return 'Triage completed. The deal is being priced.'
@@ -233,12 +250,15 @@ function DecisionCard({ deal }: { deal: DealDetail }) {
 
 function DecisionSummary({ deal }: { deal: DealDetail }) {
   if (!deal.cuo_decision) return null
+  const sentBack = isSentBack(deal)
   return (
-    <Card title="CUO decision" icon={<Gavel size={15} />}>
+    <Card title={sentBack ? 'Sent back for rework' : 'CUO decision'} icon={<Gavel size={15} />}>
       <dl className="text-sm">
-        <Field label="Decision">{DECISION_LABEL[deal.cuo_decision]}</Field>
+        {sentBack
+          ? <p className="mb-2 text-xs text-muted">Rework the setup and submit it again: the gate runs again and, if triage is required, it goes back to the CUO.</p>
+          : <Field label="Decision">{DECISION_LABEL[deal.cuo_decision]}</Field>}
         {deal.cuo_conditions && <Field label="Conditions"><span className="whitespace-pre-line">{deal.cuo_conditions}</span></Field>}
-        {deal.cuo_notes && <Field label="Notes"><span className="whitespace-pre-line">{deal.cuo_notes}</span></Field>}
+        {deal.cuo_notes && <Field label={sentBack ? 'What to rework' : 'Notes'}><span className="whitespace-pre-line">{deal.cuo_notes}</span></Field>}
         <Field label="By"><PersonName email={deal.decided_by} />, {formatDate(deal.decided_at)}</Field>
       </dl>
     </Card>
@@ -297,12 +317,13 @@ export default function DealPage() {
   const { person } = useDealViewer()
   const { data: deal, isLoading, error } = useDeal(dealId, person?.email)
   const update = useUpdateDeal()
+  const { data: people } = useDealPeople()
   const { setDeal } = useDealCopilot()
   const [messaging, setMessaging] = useState(false)
   // The Copilot answers about the deal on screen.
   const shownId = deal?.id
   const shownNumber = deal?.number
-  const shownTitle = deal ? `${deal.cedent} · ${deal.name}` : ''
+  const shownTitle = deal ? `${cedentsLabel(deal)} · ${deal.name}` : ''
   useEffect(() => {
     if (shownId && shownNumber != null) setDeal({ id: shownId, number: shownNumber, title: shownTitle })
     return () => setDeal(null)
@@ -318,12 +339,13 @@ export default function DealPage() {
     )
   }
   const editable = deal.allowed_actions.includes('edit')
+  const underwriterCountries = people?.find((p) => p.email === deal.underwriter)?.countries ?? []
 
   return (
     <div className="flex flex-col gap-5">
       <Link to="/deals" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"><ArrowLeft size={14} />Deals</Link>
       <PageHeader
-        title={<>{deal.cedent} · {deal.name}</>}
+        title={<>{cedentsLabel(deal)} · {deal.name}</>}
         subtitle={<>#{deal.number} · UWY {deal.underwriting_year ?? '–'} · Underwriter <PersonName email={deal.underwriter} you={person.email} /> · created by <PersonName email={deal.created_by} />{deal.source === 'demo' && ' · synthetic demo deal'}</>}
         actions={<div className="flex items-center gap-3"><Button variant="secondary" icon={<MessageSquare size={14} />} onClick={() => setMessaging(true)}>Message / escalate</Button><DealStatusPill deal={deal} /></div>}
       />
@@ -333,13 +355,14 @@ export default function DealPage() {
           <OfferCard key={`offer-${deal.status}`} deal={deal} />
           <ReferralCard key={`${deal.status}-${deal.referral_round}`} deal={deal} />
           <DealPricingCard key={deal.pricing_due_date ?? ''} deal={deal} />
-          <ContractChatCard dealId={deal.id} contracts={deal.contracts} />
+          <ContractChatCard dealId={deal.id} contracts={dealContracts(deal).map(refOf)} />
           <BriefingCard deal={deal} />
           {editable ? (
             <>
               <ErrorBox error={update.error} />
-              <SetupForm key={deal.id} dealId={deal.id} initial={fieldsOf(deal)} saving={update.isPending}
-                onSave={(fields) => update.mutate({ dealId: deal.id, body: { ...fields, by: person.email } })} />
+              <SetupForm key={deal.id} version={deal.updated_at} dealId={deal.id} initial={fieldsOf(deal)} saving={update.isPending}
+                defaultCountries={underwriterCountries}
+                onSave={(fields) => update.mutateAsync({ dealId: deal.id, body: { ...fields, by: person.email } })} />
             </>
           ) : <SetupSummary deal={deal} />}
           <Card title="History" icon={<History size={15} />}><ActivityList activity={deal.activity} /></Card>
@@ -350,7 +373,7 @@ export default function DealPage() {
           {deal.allowed_actions.includes('decide') && deal.allowed_actions.includes('decline') && <ActionsCard deal={deal} />}
           <DecisionSummary deal={deal} />
           <PreviousCard deal={deal} />
-          <GateCard result={deal.gate_result} preview={deal.gate_preview} />
+          <GateCard result={isSentBack(deal) ? null : deal.gate_result} preview={deal.gate_preview} />  {/* sent back: what the reworked setup would give */}
           <PriorityCard score={deal.priority_score} factors={deal.priority_factors} />
           <SimilarDealsCard deal={deal} />
           <FilesCard deal={deal} />

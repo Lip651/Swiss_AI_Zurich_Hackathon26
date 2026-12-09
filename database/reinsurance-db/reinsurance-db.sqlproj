@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The schema the Azure release deploys (built into a DACPAC). The tables are generated from
+     backend/app/models.py by `make sql-project`: change the model, never these files.
+     VECTOR columns need a recent DacFx: keep the SDK version in line with the platform's other
+     application database projects. -->
+<Project Sdk="Microsoft.Build.Sql/1.0.0">
+  <PropertyGroup>
+    <Name>reinsurance-db</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+  </PropertyGroup>
+</Project>

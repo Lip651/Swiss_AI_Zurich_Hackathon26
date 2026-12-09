@@ -42,7 +42,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/deals/renewal-candidates": {
+    "/api/deals/contract-candidates": {
         parameters: {
             query?: never;
             header?: never;
@@ -50,10 +50,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find Renewal Candidates
-         * @description Earlier deals that look like the same programme, driven by cedent + deal name (plus embeddings).
+         * Find Contract Candidates
+         * @description Past contracts like the one being set up (best contract per deal), closest first. Picking one
+         *     copies its whole deal through /renewal-template.
          */
-        get: operations["find_renewal_candidates"];
+        get: operations["find_contract_candidates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -325,7 +326,7 @@ export interface paths {
         get: operations["get_deal_detail"];
         /**
          * Update Deal
-         * @description Save the submission setup (contracts are replaced as a whole).
+         * @description Save the submission setup: programs, contracts and layers as a whole (rows keep their id).
          */
         put: operations["update_deal"];
         post?: never;
@@ -481,7 +482,7 @@ export interface paths {
         put?: never;
         /**
          * Place Quotation
-         * @description Optional, before the FOTs: the quotation (date, quoted share per contract, note). No prices.
+         * @description Optional, before the FOTs: the quotation (date, quoted share per layer, note). No prices.
          */
         post: operations["place_quotation"];
         delete?: never;
@@ -501,7 +502,7 @@ export interface paths {
         put?: never;
         /**
          * Record Fots
-         * @description The firm order terms arrived: share offered per contract and the offer deadline (respond-by).
+         * @description The firm order terms arrived: share offered per layer and the offer deadline (respond-by).
          */
         post: operations["record_fots"];
         delete?: never;
@@ -542,7 +543,7 @@ export interface paths {
         put?: never;
         /**
          * Write Deal
-         * @description We write the deal: our written line per contract. Then we wait for the cedent's answer.
+         * @description We write the deal: our written line per layer. Then we wait for the cedent's answer.
          */
         post: operations["write_deal"];
         delete?: never;
@@ -562,7 +563,7 @@ export interface paths {
         put?: never;
         /**
          * Cedent Response
-         * @description The cedent's answer: the signed share per contract (0% everywhere = not taken up).
+         * @description The cedent's answer: the signed share per layer (0% everywhere = not taken up).
          */
         post: operations["cedent_response"];
         delete?: never;
@@ -580,7 +581,7 @@ export interface paths {
         };
         /**
          * Sap Export
-         * @description The conditions for SAP, one row per contract (CSV, semicolon-separated).
+         * @description The conditions for SAP, one row per layer, with the contract's SAP number (CSV, semicolon-separated).
          */
         get: operations["sap_export"];
         put?: never;
@@ -602,7 +603,8 @@ export interface paths {
         put?: never;
         /**
          * Sap Registered
-         * @description Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP.
+         * @description Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP. Every
+         *     contract needs its SAP number: those still missing are given here.
          */
         post: operations["sap_registered"];
         delete?: never;
@@ -1376,11 +1378,11 @@ export interface components {
              */
             by: string;
             /**
-             * Structure
-             * @description The contract: all layers of this structure
-             * @enum {string}
+             * Contract Id
+             * Format: uuid
+             * @description The contract the message is about
              */
-            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            contract_id: string;
             /** Body */
             body: string;
         };
@@ -1392,10 +1394,10 @@ export interface components {
              */
             id: string;
             /**
-             * Structure
-             * @enum {string}
+             * Contract Id
+             * Format: uuid
              */
-            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            contract_id: string;
             /** Author */
             author: string;
             /**
@@ -1424,34 +1426,61 @@ export interface components {
             /** Content */
             content: string;
         };
-        /** ContractIn */
+        /**
+         * ContractCandidate
+         * @description A past contract like the one being set up. Picking it copies its whole deal (renewal template).
+         */
+        ContractCandidate: {
+            deal: components["schemas"]["DealOut"];
+            contract: components["schemas"]["ContractOut"];
+            /**
+             * Program
+             * @description The contract's program name
+             */
+            program: string;
+            /**
+             * Score
+             * @description 0-1: cedent, structure, deal name, lines and countries (plus embeddings)
+             */
+            score: number;
+            /**
+             * Matched
+             * @description What matches the contract being set up
+             */
+            matched: ("cedent" | "structure" | "name" | "lines" | "countries")[];
+            /**
+             * Same Programme
+             * @description Same cedent and nearly the same deal name: most likely an earlier version of this deal
+             */
+            same_programme: boolean;
+            /**
+             * Semantic Similarity
+             * @description Embedding similarity of 'cedent - deal name', 0-1
+             */
+            semantic_similarity: number | null;
+        };
+        /**
+         * ContractIn
+         * @description A reinsurance contract: one cedent, one structure, one or more layers.
+         */
         ContractIn: {
             /**
-             * Layer
-             * @default 1
+             * Id
+             * @description An existing contract (kept, with its pricings and chat); empty = new
              */
-            layer: number;
+            id?: string | null;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Sap Number
+             * @description SAP contract number: known for renewals, required to register in SAP
+             */
+            sap_number?: string | null;
             /**
              * Structure
              * @enum {string}
              */
             structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
-            /**
-             * Limit Amount
-             * @description Limit (100%), in the contract currency
-             */
-            limit_amount: number;
-            /**
-             * Retention Amount
-             * @description Retention / attachment point (100%)
-             * @default 0
-             */
-            retention_amount: number;
-            /**
-             * Premium Amount
-             * @description Estimated premium income (EPI, 100%)
-             */
-            premium_amount: number;
             /**
              * Currency
              * @default EUR
@@ -1459,10 +1488,11 @@ export interface components {
              */
             currency: "EUR" | "USD" | "CHF" | "GBP" | "JPY";
             /**
-             * Share Pct
-             * @description Our share in %
+             * Countries
+             * @description Countries the contract is exposed to (usually the underwriter's)
+             * @default []
              */
-            share_pct: number;
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
             /** Commission Pct */
             commission_pct?: number | null;
             /** Profit Commission Pct */
@@ -1478,100 +1508,72 @@ export interface components {
              */
             deviations?: string | null;
             /**
-             * Lines
-             * @description Lines this contract covers (a multi-line contract lists several); empty = the deal's line
+             * Layers
              * @default []
              */
-            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            layers: components["schemas"]["LayerIn"][];
         };
         /** ContractOut */
         ContractOut: {
-            /**
-             * Layer
-             * @default 1
-             */
-            layer: number;
-            /**
-             * Structure
-             * @enum {string}
-             */
-            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
-            /**
-             * Limit Amount
-             * @description Limit (100%), in the contract currency
-             */
-            limit_amount: number;
-            /**
-             * Retention Amount
-             * @description Retention / attachment point (100%)
-             * @default 0
-             */
-            retention_amount: number;
-            /**
-             * Premium Amount
-             * @description Estimated premium income (EPI, 100%)
-             */
-            premium_amount: number;
-            /**
-             * Currency
-             * @default EUR
-             * @enum {string}
-             */
-            currency: "EUR" | "USD" | "CHF" | "GBP" | "JPY";
-            /**
-             * Share Pct
-             * @description Our share in %
-             */
-            share_pct: number;
-            /** Commission Pct */
-            commission_pct?: number | null;
-            /** Profit Commission Pct */
-            profit_commission_pct?: number | null;
-            /**
-             * Unlimited Reinstatements
-             * @default false
-             */
-            unlimited_reinstatements: boolean;
-            /**
-             * Deviations
-             * @description Deviations from the underwriting guidelines (free text)
-             */
-            deviations?: string | null;
-            /**
-             * Lines
-             * @description Lines this contract covers (a multi-line contract lists several); empty = the deal's line
-             * @default []
-             */
-            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Sap Number
+             * @description SAP contract number: known for renewals, required to register in SAP
+             */
+            sap_number?: string | null;
+            /**
+             * Structure
+             * @enum {string}
+             */
+            structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "USD" | "CHF" | "GBP" | "JPY";
+            /**
+             * Countries
+             * @description Countries the contract is exposed to (usually the underwriter's)
+             * @default []
+             */
+            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /** Commission Pct */
+            commission_pct?: number | null;
+            /** Profit Commission Pct */
+            profit_commission_pct?: number | null;
+            /**
+             * Unlimited Reinstatements
+             * @default false
+             */
+            unlimited_reinstatements: boolean;
+            /**
+             * Deviations
+             * @description Deviations from the underwriting guidelines (free text)
+             */
+            deviations?: string | null;
+            /** Layers */
+            layers: components["schemas"]["LayerOut"][];
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /**
+             * Lines
+             * @description The program's lines
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
             /** Limit Share Eur */
             limit_share_eur: number;
             /** Premium Share Eur */
             premium_share_eur: number;
-            /**
-             * Quoted Share
-             * @description Offer: our quoted share (%)
-             */
-            quoted_share: number | null;
-            /**
-             * Fot Share
-             * @description Offer: the share offered to us in the FOTs (%)
-             */
-            fot_share: number | null;
-            /**
-             * Written Share
-             * @description Our written line (%)
-             */
-            written_share: number | null;
-            /**
-             * Signed Share
-             * @description The signed line (%); 0 = not taken up
-             */
-            signed_share: number | null;
         };
         /** CountRow */
         CountRow: {
@@ -1689,21 +1691,14 @@ export interface components {
         DealCreate: {
             /**
              * Name
-             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             * @description Deal name, e.g. 'Property Cat XL'
              */
             name: string;
-            /** Cedent */
-            cedent: string;
             /**
              * Broker
              * @description Empty: direct business
              */
             broker?: string | null;
-            /**
-             * Countries
-             * @default []
-             */
-            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
             /** Underwriting Year */
             underwriting_year?: number | null;
             /** Inception */
@@ -1725,8 +1720,6 @@ export interface components {
              * @default false
              */
             multi_year: boolean;
-            /** Line Of Business */
-            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
             /**
              * Business Type
              * @default treaty
@@ -1757,10 +1750,10 @@ export interface components {
              */
             renewal_of?: string | null;
             /**
-             * Contracts
+             * Programs
              * @default []
              */
-            contracts: components["schemas"]["ContractIn"][];
+            programs: components["schemas"]["ProgramIn"][];
             /**
              * By
              * @description Email of the person creating the deal (assistant or admin)
@@ -1812,12 +1805,33 @@ export interface components {
             source: string;
             /** Name */
             name: string;
-            /** Cedent */
+            /**
+             * Cedent
+             * @description The first contract's cedent
+             */
             cedent: string;
+            /**
+             * Cedents
+             * @description Every contract's cedent
+             */
+            cedents: string[];
             /** Broker */
             broker: string | null;
-            /** Countries */
+            /**
+             * Countries
+             * @description Every contract's countries
+             */
             countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Lines
+             * @description Every program's lines of business
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /**
+             * Sap Numbers
+             * @description The contracts' SAP numbers
+             */
+            sap_numbers: string[];
             /** Underwriting Year */
             underwriting_year: number | null;
             /** Inception */
@@ -1869,6 +1883,20 @@ export interface components {
             limit_share_eur: number;
             /** Contract Count */
             contract_count: number;
+            /** Program Count */
+            program_count: number;
+            /**
+             * Pricings Done
+             * @description Completed pricings of the deal (all rounds)
+             * @default 0
+             */
+            pricings_done: number;
+            /**
+             * Pricings Total
+             * @description All pricings of the deal; 0 before Ready for pricing
+             * @default 0
+             */
+            pricings_total: number;
             /**
              * Created At
              * Format: date-time
@@ -1904,8 +1932,8 @@ export interface components {
             retro: boolean;
             /** Submission Text */
             submission_text: string;
-            /** Contracts */
-            contracts: components["schemas"]["ContractOut"][];
+            /** Programs */
+            programs: components["schemas"]["ProgramOut"][];
             /** Files */
             files: components["schemas"]["DealFileOut"][];
             gate_result: components["schemas"]["GateResult"] | null;
@@ -2019,26 +2047,19 @@ export interface components {
         };
         /**
          * DealFields
-         * @description The submission setup. Only name and cedent are needed to save; submitting to the gate checks the rest.
+         * @description The submission setup. Only the name is needed to save; submitting to the gate checks the rest.
          */
         DealFields: {
             /**
              * Name
-             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             * @description Deal name, e.g. 'Property Cat XL'
              */
             name: string;
-            /** Cedent */
-            cedent: string;
             /**
              * Broker
              * @description Empty: direct business
              */
             broker?: string | null;
-            /**
-             * Countries
-             * @default []
-             */
-            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
             /** Underwriting Year */
             underwriting_year?: number | null;
             /** Inception */
@@ -2060,8 +2081,6 @@ export interface components {
              * @default false
              */
             multi_year: boolean;
-            /** Line Of Business */
-            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
             /**
              * Business Type
              * @default treaty
@@ -2092,10 +2111,10 @@ export interface components {
              */
             renewal_of?: string | null;
             /**
-             * Contracts
+             * Programs
              * @default []
              */
-            contracts: components["schemas"]["ContractIn"][];
+            programs: components["schemas"]["ProgramIn"][];
         };
         /** DealFileOut */
         DealFileOut: {
@@ -2152,7 +2171,7 @@ export interface components {
             by: string;
             /**
              * Shares
-             * @description Share offered to us per contract
+             * @description Share offered to us per layer
              * @default []
              */
             shares: components["schemas"]["ShareEntry"][];
@@ -2233,12 +2252,33 @@ export interface components {
             source: string;
             /** Name */
             name: string;
-            /** Cedent */
+            /**
+             * Cedent
+             * @description The first contract's cedent
+             */
             cedent: string;
+            /**
+             * Cedents
+             * @description Every contract's cedent
+             */
+            cedents: string[];
             /** Broker */
             broker: string | null;
-            /** Countries */
+            /**
+             * Countries
+             * @description Every contract's countries
+             */
             countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+            /**
+             * Lines
+             * @description Every program's lines of business
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /**
+             * Sap Numbers
+             * @description The contracts' SAP numbers
+             */
+            sap_numbers: string[];
             /** Underwriting Year */
             underwriting_year: number | null;
             /** Inception */
@@ -2290,6 +2330,20 @@ export interface components {
             limit_share_eur: number;
             /** Contract Count */
             contract_count: number;
+            /** Program Count */
+            program_count: number;
+            /**
+             * Pricings Done
+             * @description Completed pricings of the deal (all rounds)
+             * @default 0
+             */
+            pricings_done: number;
+            /**
+             * Pricings Total
+             * @description All pricings of the deal; 0 before Ready for pricing
+             * @default 0
+             */
+            pricings_total: number;
             /**
              * Created At
              * Format: date-time
@@ -2345,8 +2399,6 @@ export interface components {
              * @description Actuaries: currently the pricing lead
              */
             is_pricing_lead: boolean;
-            /** Capacity */
-            capacity: number;
             /**
              * Meeting Weekday
              * @description Underwriters: weekday of the weekly 1:1 with the CUO (0 = Monday)
@@ -2364,7 +2416,7 @@ export interface components {
             by: string;
             /**
              * Shares
-             * @description Quoted share per contract
+             * @description Quoted share per layer
              * @default []
              */
             shares: components["schemas"]["ShareEntry"][];
@@ -2418,7 +2470,7 @@ export interface components {
             by: string;
             /**
              * Shares
-             * @description Signed share per contract (every contract); 0 everywhere = not taken up
+             * @description Signed share per layer (every layer); 0 everywhere = not taken up
              */
             shares: components["schemas"]["ShareEntry"][];
         };
@@ -2504,7 +2556,8 @@ export interface components {
              *       "assign_line_weight": 0.3,
              *       "assign_country_weight": 0.25,
              *       "assign_continuity_weight": 0.2,
-             *       "assign_availability_weight": 0.25
+             *       "assign_availability_weight": 0.25,
+             *       "actuary_capacity": 10
              *     }
              */
             pricing: components["schemas"]["PricingRules"];
@@ -2542,25 +2595,29 @@ export interface components {
             by: string;
             rules: components["schemas"]["DealRules"];
         };
+        /** DealSapRegistered */
+        DealSapRegistered: {
+            /** By */
+            by: string;
+            /**
+             * Sap Numbers
+             * @description SAP numbers of contracts that have none yet (every contract needs one)
+             * @default []
+             */
+            sap_numbers: components["schemas"]["SapNumberEntry"][];
+        };
         /** DealUpdate */
         DealUpdate: {
             /**
              * Name
-             * @description Programme / treaty name, e.g. 'Property Cat XL'
+             * @description Deal name, e.g. 'Property Cat XL'
              */
             name: string;
-            /** Cedent */
-            cedent: string;
             /**
              * Broker
              * @description Empty: direct business
              */
             broker?: string | null;
-            /**
-             * Countries
-             * @default []
-             */
-            countries: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
             /** Underwriting Year */
             underwriting_year?: number | null;
             /** Inception */
@@ -2582,8 +2639,6 @@ export interface components {
              * @default false
              */
             multi_year: boolean;
-            /** Line Of Business */
-            line_of_business?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty") | null;
             /**
              * Business Type
              * @default treaty
@@ -2614,10 +2669,10 @@ export interface components {
              */
             renewal_of?: string | null;
             /**
-             * Contracts
+             * Programs
              * @default []
              */
-            contracts: components["schemas"]["ContractIn"][];
+            programs: components["schemas"]["ProgramIn"][];
             /** By */
             by: string;
         };
@@ -2627,7 +2682,7 @@ export interface components {
             by: string;
             /**
              * Shares
-             * @description Our written line per contract (every contract)
+             * @description Our written line per layer (every layer)
              */
             shares: components["schemas"]["ShareEntry"][];
             /** Note */
@@ -2677,7 +2732,8 @@ export interface components {
         };
         /**
          * ExtractedContract
-         * @description One contract as read from the submission. Every field may be null when the text doesn't say.
+         * @description One layer (or section) of a contract as read from the submission: the setup groups layers of the same
+         *     structure into one contract. Every field may be null when the text doesn't say.
          */
         ExtractedContract: {
             /** Layer */
@@ -2776,9 +2832,14 @@ export interface components {
             detail: string;
             /**
              * Layer
-             * @description Contract layer that fired it (None: the deal as a whole)
+             * @description Layer that fired it (None: the contract or the deal as a whole)
              */
             layer?: number | null;
+            /**
+             * Contract
+             * @description The contract that fired it, e.g. 'Alpenland Versicherung · Cat XL' (None: the deal as a whole)
+             */
+            contract?: string | null;
         };
         /** GateResult */
         GateResult: {
@@ -2979,6 +3040,98 @@ export interface components {
             guidelines: number;
             /** Deals Embedded */
             deals_embedded: number;
+        };
+        /** LayerIn */
+        LayerIn: {
+            /**
+             * Id
+             * @description An existing layer (kept, with its offer shares); empty = new
+             */
+            id?: string | null;
+            /**
+             * Layer
+             * @default 1
+             */
+            layer: number;
+            /**
+             * Limit Amount
+             * @description Limit (100%), in the contract currency
+             */
+            limit_amount: number;
+            /**
+             * Retention Amount
+             * @description Retention / attachment point (100%)
+             * @default 0
+             */
+            retention_amount: number;
+            /**
+             * Premium Amount
+             * @description Estimated premium income (EPI, 100%)
+             */
+            premium_amount: number;
+            /**
+             * Share Pct
+             * @description Our share in %
+             */
+            share_pct: number;
+        };
+        /** LayerOut */
+        LayerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Layer
+             * @default 1
+             */
+            layer: number;
+            /**
+             * Limit Amount
+             * @description Limit (100%), in the contract currency
+             */
+            limit_amount: number;
+            /**
+             * Retention Amount
+             * @description Retention / attachment point (100%)
+             * @default 0
+             */
+            retention_amount: number;
+            /**
+             * Premium Amount
+             * @description Estimated premium income (EPI, 100%)
+             */
+            premium_amount: number;
+            /**
+             * Share Pct
+             * @description Our share in %
+             */
+            share_pct: number;
+            /** Limit Share Eur */
+            limit_share_eur: number;
+            /** Premium Share Eur */
+            premium_share_eur: number;
+            /**
+             * Quoted Share
+             * @description Offer: our quoted share (%)
+             */
+            quoted_share: number | null;
+            /**
+             * Fot Share
+             * @description Offer: the share offered to us in the FOTs (%)
+             */
+            fot_share: number | null;
+            /**
+             * Written Share
+             * @description Our written line (%)
+             */
+            written_share: number | null;
+            /**
+             * Signed Share
+             * @description The signed line (%); 0 = not taken up
+             */
+            signed_share: number | null;
         };
         /** MeetingSlotUpdate */
         MeetingSlotUpdate: {
@@ -3325,7 +3478,7 @@ export interface components {
             repricing_reason: string | null;
             /**
              * Scope
-             * @description The layers this pricing covers (empty for archive rows)
+             * @description The contracts this pricing covers (empty for archive rows)
              * @default []
              */
             scope: components["schemas"]["ScopeItem"][];
@@ -3474,10 +3627,10 @@ export interface components {
              */
             overdue: number;
             /**
-             * Reviews Waiting
-             * @description Handed over, review not started
+             * In Review
+             * @description Handed over to the reviewer, review not done yet
              */
-            reviews_waiting: number;
+            in_review: number;
             /** Completed 12M */
             completed_12m: number;
             /**
@@ -3584,7 +3737,7 @@ export interface components {
             repricing_reason: string | null;
             /**
              * Scope
-             * @description The layers this pricing covers (empty for archive rows)
+             * @description The contracts this pricing covers (empty for archive rows)
              * @default []
              */
             scope: components["schemas"]["ScopeItem"][];
@@ -3773,6 +3926,12 @@ export interface components {
              * @default 0.25
              */
             assign_availability_weight: number;
+            /**
+             * Actuary Capacity
+             * @description Open pricings every actuary can carry (open reviews count half)
+             * @default 10
+             */
+            actuary_capacity: number;
         };
         /** PricingSplit */
         PricingSplit: {
@@ -3795,7 +3954,7 @@ export interface components {
              * Step
              * @enum {string}
              */
-            step: "start" | "hand_over" | "done" | "start_review" | "review_done";
+            step: "start" | "hand_over" | "done" | "review_done";
         };
         /** PricingTypeChange */
         PricingTypeChange: {
@@ -3890,6 +4049,54 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * ProgramIn
+         * @description Contracts with a common exposure; one or more lines of business.
+         */
+        ProgramIn: {
+            /**
+             * Id
+             * @description An existing program; empty = new
+             */
+            id?: string | null;
+            /**
+             * Name
+             * @description e.g. 'Property', 'Motor'
+             */
+            name: string;
+            /**
+             * Lines
+             * @description The program's lines of business (one or more)
+             * @default []
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /**
+             * Contracts
+             * @default []
+             */
+            contracts: components["schemas"]["ContractIn"][];
+        };
+        /** ProgramOut */
+        ProgramOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description e.g. 'Property', 'Motor'
+             */
+            name: string;
+            /**
+             * Lines
+             * @description The program's lines of business (one or more)
+             * @default []
+             */
+            lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
+            /** Contracts */
+            contracts: components["schemas"]["ContractOut"][];
+        };
         /** ReferralHit */
         ReferralHit: {
             /**
@@ -3961,28 +4168,19 @@ export interface components {
              */
             disabled: ("deal_limit" | "deal_premium" | "country_exposure" | "triage_conditions")[];
         };
-        /** RenewalCandidate */
-        RenewalCandidate: {
-            deal: components["schemas"]["DealOut"];
+        /** SapNumberEntry */
+        SapNumberEntry: {
             /**
-             * Score
-             * @description 0-1, mostly cedent + deal name similarity
+             * Contract Id
+             * Format: uuid
              */
-            score: number;
-            /**
-             * Name Similarity
-             * @description Cedent + deal name text similarity, 0-1
-             */
-            name_similarity: number;
-            /**
-             * Semantic Similarity
-             * @description Embedding similarity of 'cedent - deal name', 0-1
-             */
-            semantic_similarity: number | null;
+            contract_id: string;
+            /** Sap Number */
+            sap_number: string;
         };
         /**
          * ScopeItem
-         * @description One layer a pricing covers (a contract is all the layers of a structure).
+         * @description One contract a pricing covers (all its layers).
          */
         ScopeItem: {
             /**
@@ -3990,23 +4188,38 @@ export interface components {
              * Format: uuid
              */
             contract_id: string;
-            /** Layer */
-            layer: number;
+            /** Cedent */
+            cedent: string;
+            /**
+             * Program
+             * @description The program the contract belongs to
+             */
+            program: string;
             /**
              * Structure
              * @enum {string}
              */
             structure: "quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss";
-            /** Lines */
+            /**
+             * Layer
+             * @description The lowest layer
+             */
+            layer: number;
+            /** Layers */
+            layers: number[];
+            /**
+             * Lines
+             * @description The program's lines
+             */
             lines: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
         };
         /** ShareEntry */
         ShareEntry: {
             /**
-             * Contract Id
+             * Layer Id
              * Format: uuid
              */
-            contract_id: string;
+            layer_id: string;
             /**
              * Share
              * @description %
@@ -4295,12 +4508,18 @@ export interface operations {
             };
         };
     };
-    find_renewal_candidates: {
+    find_contract_candidates: {
         parameters: {
             query: {
                 as_user: string;
-                cedent: string;
-                name: string;
+                /** @description The deal name so far */
+                name?: string;
+                /** @description The cedent of the contract being set up */
+                cedent?: string;
+                structure?: ("quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss") | null;
+                countries?: ("CH" | "DE" | "FR" | "GB" | "US" | "AT" | "IT" | "ES" | "NL" | "BE" | "LU" | "SE" | "NO" | "DK" | "FI" | "PL" | "IE" | "PT" | "CA" | "MX" | "BR" | "CL" | "JP" | "CN" | "IN" | "AU" | "NZ" | "PH" | "TR" | "ZA" | "RU" | "BY" | "IR" | "KP" | "SY" | "CU" | "VE")[];
+                /** @description The lines of the contract's program */
+                lines?: ("Property" | "Casualty" | "Motor" | "Marine" | "Aviation" | "Engineering" | "Agriculture" | "Credit & Surety" | "Cyber" | "Life & Health" | "Specialty")[];
                 /** @description The deal being set up (never its own match) */
                 exclude?: string | null;
             };
@@ -4316,7 +4535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RenewalCandidate"][];
+                    "application/json": components["schemas"]["ContractCandidate"][];
                 };
             };
             /** @description Validation Error */
@@ -4470,7 +4689,7 @@ export interface operations {
             query: {
                 as_user: string;
                 /** @description One contract; all when empty */
-                structure?: ("quota_share" | "surplus" | "xl_per_risk" | "xl_cat" | "stop_loss") | null;
+                contract_id?: string | null;
             };
             header?: never;
             path: {
@@ -4655,7 +4874,7 @@ export interface operations {
                 as_user: string;
                 view?: "action" | "mine" | "all";
                 status?: ("received" | "setup" | "triage_required" | "triage_not_required" | "ready_for_pricing" | "declined" | "triage_rejected" | "referral" | "offer" | "written" | "signed" | "not_taken_up") | null;
-                /** @description Search deal name and cedent */
+                /** @description Search deal name, cedents and SAP numbers */
                 q?: string | null;
                 /** @description Also list ready-for-pricing, declined and rejected deals */
                 include_closed?: boolean;
@@ -5349,7 +5568,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DealActor"];
+                "application/json": components["schemas"]["DealSapRegistered"];
             };
         };
         responses: {

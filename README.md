@@ -18,7 +18,7 @@ and signed line, SAP export.
 
 | Step | What happens |
 |---|---|
-| **Submission setup** | Assistants create deals and contracts; the AI pre-fills the fields from a pasted broker email and finds last year's deal (renewal matching) |
+| **Submission setup** | Assistants create deals and contracts; the AI pre-fills the fields from a pasted broker email and ranks similar past contracts beside the form (one click copies a past deal) |
 | **Gate** | Fixed, admin-editable rules per contract (size at our share in EUR, client and broker, line and territory, terms). Any hit → the whole deal needs triage. The AI never decides |
 | **CUO triage** | Accept, accept with conditions, send back or reject, in the weekly 1:1 with each underwriter (flag + ad-hoc slot if the deadline is earlier). AI briefing per deal |
 | **Priority (0–1)** | Weighted rules: deadline, size in EUR, client tier. Orders the queue and every 1:1 agenda |
@@ -59,7 +59,7 @@ cd Swiss_AI_Zurich_Hackathon26
 git checkout reinsurance-only
 
 cp .env.example .env          # then fill in the AZURE_OPENAI_* values (optional)
-make up-local                 # start everything with a local database (keep this terminal open)
+make up                       # start everything with a local database (keep this terminal open)
 ```
 
 In a **second terminal**, once the logs show `Application startup complete`:
@@ -79,8 +79,8 @@ rule-based version. Stop the app with `Ctrl+C` or `make down`.
 The AI features send deal text only to Azure OpenAI in your company's own tenant. What to ask IT
 for: [Configuration](docs/wiki/04-Configuration.md#what-to-ask-it-for).
 
-**Deploying?** Backend on Render (`render.yaml`), frontend on Vercel (root directory `frontend`,
-`VITE_API_URL` = the Render URL): see [Deploying](docs/wiki/03-Setup-and-Running.md#deploying-vercel--render).
+**Deploying?** The app runs on the company's internal Azure Container Apps platform, with Azure SQL
+as its database: see [Deploying](docs/wiki/03-Setup-and-Running.md#deploying).
 
 ---
 
@@ -105,9 +105,9 @@ Agreed requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2 (pyodbc), Pydantic v2 |
 | AI | Azure OpenAI in the company tenant only: one chat deployment, one `text-embedding-3-small` deployment |
-| Database | Its own PostgreSQL 16/17 + pgvector database (`reinsurance`): local in Docker, or a Supabase project of its own |
+| Database | Its own Azure SQL database, with native `VECTOR` columns for the embeddings: SQL Server 2025 in Docker locally, or the DEV Azure SQL database. The schema is deployed as a SQL database project (`database/`) |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router, lucide icons |
 | Contract | OpenAPI → generated TypeScript types, so frontend and backend can't drift apart |
 | Tooling | Docker Compose, Makefile, GitHub Actions CI |
@@ -116,21 +116,24 @@ Agreed requirements: [deals](docs/deals/SPEC.md), [pricing](docs/pricing/SPEC.md
 
 | Command | What it does |
 |---|---|
-| `make up-local` | Start everything with a **local** database |
-| `make up` | Start everything against `DATABASE_URL` in `.env` (a **Supabase** project of its own) |
+| `make up` | Start everything with a **local** SQL Server database |
+| `make up-azure` | Start everything against the **DEV Azure SQL** database (`DATABASE_SERVER` + `DATABASE_NAME` in `.env`) |
 | `make down` | Stop everything (data is kept) |
+| `make reset-db` | Delete the local database (after a change to `models.py`) |
 | `make seed-deals` / `make clear-deals` | Add / remove the synthetic demo deals and pricing history |
 | `make test` | Backend tests + frontend lint and build |
 | `make contract` | Regenerate API types after changing the backend API |
+| `make sql-project` | Regenerate the SQL database project after changing `models.py` |
 | `make logs` | Follow the backend logs |
 | `make help` | List all commands |
 
 ## Repository layout
 
 ```
-backend/        FastAPI app: deals, pricing, AI, synthetic roster and guidelines, migrations, tests
+backend/        FastAPI app: deals, pricing, AI, synthetic roster and guidelines, tests
 frontend/       React app (deal and pricing screens, Copilot, API client generated from the contract)
 contracts/      openapi.json: the API contract, generated from the backend
+database/       the SQL database project (one file per table), generated from backend/app/models.py
 docs/deals/     agreed specification of deal triage, referral and offer
 docs/pricing/   agreed specification of pricing
 docs/wiki/      the project wiki
@@ -142,7 +145,7 @@ docs/images/    screenshots
 1. **Never commit secrets.** Keys live only in `.env`.
 2. **Synthetic data only.** Never commit real deal, cedent or people data.
 3. **Changed the API?** Run `make contract` and commit the generated files.
-4. **Changed `models.py`?** Create a migration, and push it **before** applying it to a shared database.
+4. **Changed `models.py`?** Run `make sql-project` and commit the generated SQL files with the model.
 5. Work on a branch and open a pull request. Never force-push shared branches.
 
 Details: [Development workflow](docs/wiki/05-Development-Workflow.md).

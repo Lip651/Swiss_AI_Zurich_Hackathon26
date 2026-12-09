@@ -20,18 +20,17 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.cascade import delete_pricings
 from app.models import Cedent, Deal, DealChatMessage, DealPerson, Notification, Pricing
 from app.pricing import service
 from app.pricing.domain import needs_reviewer
 
 # actuary -> (lines, countries) they know best
 PROFILES: dict[str, tuple[set[str], set[str]]] = {
-    "mathilde.roux@alpinere.example": ({"Property", "Casualty"}, {"FR", "BE", "LU"}),
-    "stefan.huber@alpinere.example": ({"Property", "Engineering", "Agriculture"}, {"CH", "DE", "AT"}),
-    "emma.clarke@alpinere.example": ({"Marine", "Aviation", "Casualty"}, {"GB", "IE", "US"}),
-    "luca.ferrari@alpinere.example": ({"Motor", "Property"}, {"IT", "ES", "PT"}),
-    "hannah.becker@alpinere.example": ({"Cyber", "Credit & Surety", "Motor"}, {"DE", "NL", "PL"}),
-    "ryan.mitchell@alpinere.example": ({"Property", "Specialty", "Aviation"}, {"US", "CA", "JP", "AU", "MX", "CL"}),
+    "mathilde.roux@alpinere.example": ({"Property", "Casualty", "Motor", "Cyber", "Credit & Surety"},
+                                       {"FR", "BE", "LU", "IT", "ES", "PT", "NL", "GB", "IE"}),
+    "stefan.huber@alpinere.example": ({"Property", "Engineering", "Agriculture", "Marine", "Aviation", "Specialty"},
+                                      {"CH", "DE", "AT", "PL", "US", "CA", "JP", "AU", "MX", "CL"}),
 }
 # Older names of some programmes (renamed since): the renewal link and the name miss them, so the
 # app finds these earlier pricings by meaning (embeddings) and shows it.
@@ -67,7 +66,7 @@ def _complete(r: random.Random, p: Pricing, actuaries: list[str], previous: Pric
     first = timedelta(hours=r.uniform(*FIRST_HOURS[p.pricing_type]))
     if p.reviewer:
         p.handed_over_at = start + first
-        p.review_started_at = p.handed_over_at + timedelta(hours=r.uniform(0.5, 6))
+        p.review_started_at = p.handed_over_at
         p.review_done_at = p.review_started_at + timedelta(hours=r.uniform(*REVIEW_HOURS[p.pricing_type]))
         p.first_done_at = p.review_done_at - timedelta(hours=r.uniform(0, 2))  # agrees around the end of the review
         p.completed_at = max(p.review_done_at, p.first_done_at)
@@ -100,17 +99,20 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
         if deal.underwriting_year != uwy or not deal.contracts or deal.new_business:
             continue  # new business has never been priced before
         renamed = (deal.cedent, deal.name) not in last_year and deal.name in OLD_NAMES and r.random() < 0.6
-        for group in service.contract_groups(deal.contracts):  # one pricing per contract, all its layers
-            c, previous = group[0], None
-            lines = list(dict.fromkeys(line for g in group for line in (g.lines or []))) or [deal.line_of_business]
+        for c in deal.contracts:  # one pricing per contract, all its layers
+            previous = None
+            lines = list(c.lines) or [deal.line_of_business]
+            programme = service.programme_name(deal, c)
+            if renamed:
+                programme = programme.replace(deal.name, OLD_NAMES[deal.name])
             years = [uwy - 3, uwy - 2] + ([] if (deal.cedent, deal.name) in last_year else [uwy - 1])
             for year in years:
-                p = Pricing(source="archive", cedent=deal.cedent, programme=OLD_NAMES[deal.name] if renamed else deal.name,
-                            line_of_business=deal.line_of_business, lines=lines,
-                            countries=list(deal.countries), cedent_country=cedent_country.get(deal.cedent), structure=c.structure,
+                p = Pricing(source="archive", cedent=c.cedent, programme=programme,
+                            line_of_business=lines[0], lines=lines,
+                            countries=list(c.countries), cedent_country=cedent_country.get(c.cedent), structure=c.structure,
                             layer=c.layer, underwriting_year=year, new_business=previous is None,
-                            premium_share_eur=round(sum(g.premium_share_eur for g in group) * r.uniform(0.8, 1.05), 2),
-                            limit_share_eur=round(sum(g.limit_share_eur for g in group) * r.uniform(0.85, 1.0), 2), underwriter=deal.underwriter,
+                            premium_share_eur=round(c.premium_share_eur * r.uniform(0.8, 1.05), 2),
+                            limit_share_eur=round(c.limit_share_eur * r.uniform(0.85, 1.0), 2), underwriter=deal.underwriter,
                             previous_id=previous.id if previous else None, previous_match="name" if previous else None,
                             first_status="not_started")
                 _complete(r, p, actuaries, previous, _pricing_start(year, deal.inception, r))
@@ -133,7 +135,7 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
 
     # 3. This year's ready deals: pricings at every stage of the loop
     now = datetime.now(timezone.utc)
-    stages = ["to_assign", "to_assign", "assigned", "in_preparation", "handed_over", "in_review", "completed"]
+    stages = ["to_assign", "to_assign", "assigned", "in_preparation", "in_review", "in_review", "completed"]
     conditions_shown = False
     for i, deal in enumerate(d for d in deals if d.underwriting_year == uwy and d.status == "ready_for_pricing"):
         stage = stages[i % len(stages)]
@@ -152,28 +154,25 @@ def seed(db: Session, r: random.Random, uwy: int) -> dict[str, int]:
                 counts["completed"] += 1
                 continue
             p.pricing_type = p.suggested_type if previous is None else r.choice(["standard", "standard", "roll_forward"])
-            if stage != "assigned" and p.pricing_type == "roll_forward" and stage in ("handed_over", "in_review"):
+            if p.pricing_type == "roll_forward" and stage == "in_review":
                 p.pricing_type = "standard"  # only reviewed types are handed over
             p.first_actuary = _pick(r, actuaries, p.line_of_business, p.cedent_country, previous=previous.first_actuary if previous else None)
             p.reviewer = _pick(r, actuaries, p.line_of_business, p.cedent_country, exclude=p.first_actuary) if needs_reviewer(p.pricing_type) else None
             p.review_status = "waiting" if p.reviewer else None
             low, high = FIRST_HOURS[p.pricing_type]
-            if stage in ("handed_over", "in_review"):
+            if stage == "in_review":
                 p.handed_over_at = now - timedelta(hours=r.uniform(1, 20))
                 p.first_started_at = p.handed_over_at - timedelta(hours=r.uniform(low, high))
             elif stage == "in_preparation":
                 p.first_started_at = now - timedelta(hours=r.uniform(0.2, 0.8) * high)
             p.assigned_by = "mathilde.roux@alpinere.example"
             p.assigned_at = (p.first_started_at or now) - timedelta(hours=r.uniform(2, 48))
-            if stage in ("in_preparation", "handed_over", "in_review"):
+            if stage in ("in_preparation", "in_review"):
                 p.first_status = "in_preparation"
-            if stage in ("handed_over", "in_review"):
-                p.first_status = "handed_over"
+            if stage == "in_review":  # handing over starts the review
+                p.first_status, p.review_status, p.review_started_at = "handed_over", "in_review", p.handed_over_at
                 service.notify(db, p.reviewer, "pricing_handed_over", f"Pricing #{p.number} handed over to you",
                                f"{p.cedent} · {p.programme}, {service.scope_label(p)}: the first actuary has finished.", pricing=p)
-            if stage == "in_review":
-                p.review_status = "in_review"
-                p.review_started_at = p.handed_over_at + (now - p.handed_over_at) * r.uniform(0.2, 0.8)
             service.update_status(p)
             p.add_activity(p.assigned_by, "assigned", p.pricing_type)
             counts["open"] += 1
@@ -203,7 +202,7 @@ def _reshape_examples(db: Session, uwy: int) -> dict[str, int]:
         target, others = bundle[0], bundle[1:]
         if target.first_actuary is None:  # the lead assigns the deal's pricings to one first actuary first
             target.pricing_type, target.first_actuary = target.suggested_type, "stefan.huber@alpinere.example"
-            target.reviewer, target.review_status = "emma.clarke@alpinere.example", "waiting"
+            target.reviewer, target.review_status = "mathilde.roux@alpinere.example", "waiting"
             target.assigned_by, target.assigned_at = "mathilde.roux@alpinere.example", datetime.now(timezone.utc) - timedelta(days=1)
         for o in others:
             o.first_actuary, o.first_status = target.first_actuary, "not_started"
@@ -236,11 +235,11 @@ def _chat_example(db: Session, uwy: int) -> int:
             (p.underwriter, 23, "30 June. The broker promised an update with September figures by Friday."),
             (p.first_actuary, 22, "OK, I'll start with June and adjust if the update changes much.")]
     for author, hours_ago, body in talk:
-        db.add(DealChatMessage(deal_id=p.deal_id, structure=p.structure, author=author, body=body, created_at=now - timedelta(hours=hours_ago)))
+        db.add(DealChatMessage(deal_id=p.deal_id, contract_id=p.contract_id, author=author, body=body, created_at=now - timedelta(hours=hours_ago)))
     return len(talk)
 
 
 def clear(db: Session) -> None:
     """Archive rows only exist in the demo for now; live pricings go with their deals (cascade)."""
     db.query(Notification).filter(Notification.deal_id.is_(None), Notification.kind == "pricing_lead").delete()
-    db.query(Pricing).filter(Pricing.source == "archive").delete()
+    delete_pricings(db, select(Pricing.id).where(Pricing.source == "archive"))

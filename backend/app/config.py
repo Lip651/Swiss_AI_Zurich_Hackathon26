@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote_plus
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,9 +13,15 @@ class Settings(BaseSettings):
     # Empty values (e.g. `LLM_TEMPERATURE=`) fall back to the defaults below.
     model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore", env_ignore_empty=True)
 
-    # Supabase: use the "Session pooler" URI from Project Settings -> Database.
-    # postgres:// and postgresql:// URIs are accepted and converted below.
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:54322/reinsurance"
+    # Database: Azure SQL (SQL Server 2025 locally). Either
+    #   DATABASE_SERVER + DATABASE_NAME: Microsoft Entra sign-in, no password (Azure, the DEV database), or
+    #   DATABASE_URL: a SQLAlchemy URL with a SQL login (the local SQL Server container).
+    database_server: str | None = None  # e.g. <server>.database.windows.net
+    database_name: str | None = None
+    database_url: str = ("mssql+pyodbc://sa:Local_Dev_Pa55word@localhost:14333/reinsurance"
+                         "?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes")
+    # Local only: create missing tables at startup. In Azure the release deploys the SQL project instead.
+    database_create_schema: bool = False
     cors_origins: str = "http://localhost:5173"  # comma-separated exact origins
     cors_origin_regex: str | None = None  # e.g. https://.*\.vercel\.app for every Vercel preview URL
 
@@ -36,12 +43,16 @@ class Settings(BaseSettings):
     deals_timezone: str = "Europe/Zurich"
 
     @property
+    def database_entra_auth(self) -> bool:
+        return bool(self.database_server)
+
+    @property
     def sqlalchemy_url(self) -> str:
-        url = self.database_url
-        for prefix in ("postgres://", "postgresql://"):
-            if url.startswith(prefix):
-                return "postgresql+psycopg://" + url[len(prefix) :]
-        return url
+        if not self.database_entra_auth:
+            return self.database_url
+        odbc = (f"Driver={{ODBC Driver 18 for SQL Server}};Server=tcp:{self.database_server},1433;"
+                f"Database={self.database_name};Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30")
+        return "mssql+pyodbc:///?odbc_connect=" + quote_plus(odbc)
 
     @property
     def cors_origin_list(self) -> list[str]:

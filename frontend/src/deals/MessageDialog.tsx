@@ -9,6 +9,7 @@ import type { DealDetail } from '../api/types'
 import { Button, ErrorBox, Field, inputClass } from '../components/ui'
 import { useDealViewer } from './context'
 import { DEAL_ROLE_LABEL } from './labels'
+import { cedentsLabel } from './contracts'
 
 type Purpose = 'escalate' | 'question'
 
@@ -47,7 +48,7 @@ export default function MessageDialog({ deal, onClose }: { deal: DealDetail; onC
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="message-dialog-title" className="flex items-center gap-2 font-semibold"><MessageSquare size={17} />Message about #{deal.number}</h2>
-            <p className="text-xs text-muted">{deal.cedent} · {deal.name}</p>
+            <p className="text-xs text-muted">{cedentsLabel(deal)} · {deal.name}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-canvas"><X size={18} /></button>
         </div>

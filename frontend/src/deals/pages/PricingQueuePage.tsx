@@ -24,7 +24,7 @@ const STATUS_TABS: StatusTab[] = [
   { status: 'any', label: 'All', hint: 'Every pricing, whatever its status.' },
 ]
 const WHOSE: { view: PricingView; label: string }[] = [
-  { view: 'all', label: 'Everyone' }, { view: 'mine', label: 'My pricings (first actuary)' }, { view: 'review', label: 'My reviews' },
+  { view: 'mine', label: 'My pricings (first actuary)' }, { view: 'review', label: 'My reviews' }, { view: 'all', label: 'Everyone' },
 ]
 
 function LeadBar() {
@@ -60,7 +60,9 @@ export default function PricingQueuePage() {
   const isLead = !!person?.is_pricing_lead
   const [picked, setStatus] = useState<PricingStatusFilter | null>(null)  // null: the lead's (and admin's) "To assign", else "All open"
   const status: PricingStatusFilter = picked ?? (isLead || role === 'admin' ? 'to_assign' : 'open')
-  const [view, setView] = useState<PricingView>('all')
+  // Actuaries start on their own pricings; the lead on everyone's, since "To assign" has no actuary yet.
+  const [pickedView, setView] = useState<PricingView | null>(null)
+  const view: PricingView = pickedView ?? (isLead ? 'all' : 'mine')
   const [sort, setSort] = useState<Sort>('priority_score')
   const [q, setQ] = useState('')
   const whose = role === 'actuary' ? view : 'all'

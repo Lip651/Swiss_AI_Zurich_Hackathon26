@@ -8,7 +8,7 @@
 | **git** | Get the code | `git --version` |
 | **make** | Short commands | `make --version`. macOS: `xcode-select --install` if missing. Windows: use WSL2, or the raw commands below |
 | **Azure OpenAI** details (optional) | The AI features (pre-fill, briefings, Copilot, renewal matching) | Without them everything else works; the briefing falls back to a rule-based version. What to ask IT for: [Configuration](04-Configuration.md#what-to-ask-it-for) |
-| Free ports **5173, 8000, 54322** | Frontend, backend, local database | Stop anything else using them |
+| Free ports **5173, 8000, 14333** | Frontend, backend, local database | Stop anything else using them |
 
 You don't need Python or Node on your machine: everything runs inside Docker.
 
@@ -33,7 +33,7 @@ AZURE_OPENAI_EMBEDDING_DEPLOYMENT=<embedding deployment name>
 ## Start, use, stop
 
 ```bash
-make up-local            # terminal 1: builds and starts everything (first build takes a few minutes)
+make up                  # terminal 1: builds and starts everything (first build takes a few minutes)
 make seed-deals          # terminal 2: once, after "Application startup complete"
 ```
 
@@ -43,110 +43,80 @@ Open http://localhost:5173.
 history (`make clear-deals` removes them; deals people create are never touched).
 
 What happens on start:
-1. The **local Postgres** container starts (with the `pgvector` extension).
-2. The **backend** applies database migrations, loads the deal roster, cedents and underwriting
-   guidelines (creating embeddings if a key is set), then serves the API on port 8000.
+1. The **local SQL Server 2025** container starts.
+2. The **backend** creates the database and any missing tables, loads the deal roster, cedents and
+   underwriting guidelines (creating embeddings if a key is set), then serves the API on port 8000.
 3. The **frontend** dev server starts on port 5173 and forwards `/api/*` to the backend.
 
 | I want to… | Command |
 |---|---|
-| Start again next time | `make up-local` (your data is kept) |
+| Start again next time | `make up` (your data is kept) |
 | Stop | `Ctrl+C` in terminal 1, or `make down` |
-| Wipe the local database and start fresh | `docker compose --profile local-db down -v`, then `make up-local` and `make seed-deals` |
+| Wipe the local database and start fresh | `make reset-db`, then `make up` and `make seed-deals` |
 | See backend logs | `make logs` |
 
 Without `make` (e.g. Windows without WSL), run:
 
 ```bash
 # macOS/Linux shell
-DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/reinsurance docker compose --profile local-db up --build --renew-anon-volumes
+docker compose --profile local-db up --build --renew-anon-volumes
 # another terminal
 docker compose exec backend python -m app.scripts.seed_deals
 ```
 
 ## The database
 
-The app has a database of its own: a plain PostgreSQL database named `reinsurance` (with the
-`pgvector` extension), holding only the deal and pricing tables. You don't create it yourself:
-`make up-local` starts it in Docker (volume `reinsurance_pgdata`) and the backend creates every table
-on its first start. Wipe it with `docker compose --profile local-db down -v`.
+The app has a database of its own, named `reinsurance`, holding only the deal and pricing tables. It
+runs on **Azure SQL**; locally on **SQL Server 2025** in Docker
+(`mcr.microsoft.com/mssql/server:2025-latest`, port 14333, volume `reinsurance_mssql`; the `sa`
+password in `docker-compose.yml` is for that local container only). You don't create it yourself:
+`make up` starts the container and the backend creates the database and every missing table on start
+(`DATABASE_CREATE_SCHEMA=1` → `python -m app.scripts.init_db`). It never alters an existing table, so
+after a change to `models.py` wipe it with `make reset-db`.
+
+The embeddings are native `VECTOR(1536)` columns, ranked with `VECTOR_DISTANCE('cosine', …)`; JSON
+values are stored as `NVARCHAR(MAX)`. Only deleting a deal cascades in the database (to its contracts,
+files, chat, notifications and pricings); the other deletes that need to follow are done by
+`backend/app/cascade.py`.
 
 It is separate from the IT service-desk app's database (`triage`, on the other branches): never
-point this app at that one. If the team needs a shared online database, create a **new, empty**
-Supabase project for it (below).
+point this app at that one.
 
-| | Local (`make up-local`) | Supabase (`make up`) |
+| | Local (`make up`) | DEV Azure SQL (`make up-azure`) |
 |---|---|---|
-| Where the data lives | A Docker volume on your laptop | A Supabase project of its own |
+| Where the data lives | A Docker volume on your laptop | The DEV Azure SQL database |
 | Who sees it | Only you | Everyone |
-| Needs | Nothing extra | `DATABASE_URL` in `.env` (the **Session pooler** URI) |
-| Start with | `make up-local` | `make up`, or plain `docker compose up --build` |
+| Needs | Nothing extra | `DATABASE_SERVER` + `DATABASE_NAME` in `.env`, the corporate network, an Entra identity with access |
+| Schema | Created by the backend on start | Deployed by the release (the SQL database project in `database/`) |
 | Good for | Development and experiments | The shared demo data |
 
-Supabase details:
-- Create a **new project** at supabase.com (free plan is enough); it is empty, and the backend
-  creates the tables and the `vector` extension on its first start. Don't reuse the IT app's project.
-- Use the **Session pooler** URI (Supabase → Connect → Session pooler). The direct connection is
-  IPv6-only and usually fails from Docker. Encode special characters in the password (`@` → `%40`).
-- The backend **applies pending migrations on start**, so starting a newer version changes the
-  shared schema for everyone. Read [Development workflow → Database changes](05-Development-Workflow.md#database-changes) first.
+DEV Azure SQL details:
+- Sign-in is **Microsoft Entra**, no password: the backend uses azure-identity's
+  `DefaultAzureCredential`. In a container that means `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` and
+  `AZURE_TENANT_ID` of the shared DEV local-development identity in `.env` (ask IT; never commit them).
+- The backend never creates or changes tables there: the schema comes from the SQL database project,
+  deployed by the company's Azure release pipeline. See
+  [Development workflow → Database changes](05-Development-Workflow.md#database-changes).
 - `make seed-deals` recreates the synthetic deals for **the whole team**.
 
-## Deploying (Vercel + Render)
+## Deploying
 
-The frontend is a static site (Vercel); the backend is a Docker web service (Render) that talks to
-the shared Supabase. The browser calls the backend directly, so the Copilot streams without a proxy
-in between.
-
-**1. Backend on Render.** Only the backend goes on Render. New → Blueprint with `render.yaml`
-(repo root), or a Web Service with **Root Directory `backend`**, runtime Docker, Dockerfile path
-`./Dockerfile`, health check `/api/health`. Environment variables are below.
-
-| Render build log says | Cause | Fix (Settings → Build & Deploy) |
-|---|---|---|
-| `node:22-alpine` … `"/package-lock.json": not found` | It's building the **frontend** Dockerfile | Dockerfile Path `./backend/Dockerfile` |
-| `"/requirements.txt": not found` | Right Dockerfile, but the build **context** is the repo root | Docker Build Context Directory `./backend` (or Root Directory `backend` with Dockerfile Path `./Dockerfile`) |
-
-Environment variables:
-
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | The Supabase URL from your local `.env` |
-| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_CHAT_DEPLOYMENT`, `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | From IT (the key never in git) |
-| `CORS_ORIGINS` | Your Vercel URL, e.g. `https://triage-copilot.vercel.app` |
-| `CORS_ORIGIN_REGEX` | Optional: `https://.*\.vercel\.app` to allow preview deployments |
-
-The container listens on Render's `$PORT`, runs migrations and the deal data sync on start
-(about 25 s), then answers `/api/health`. Note the service URL, e.g.
-`https://triage-copilot-api.onrender.com`.
-
-**2. Frontend on Vercel.** Import the repo with **root directory `frontend`** (framework Vite;
-`frontend/vercel.json` sets the build and sends every path to `index.html`, so reloading
-`/deals/123` works). Tell it where the backend is, either way:
-
-set **`VITE_API_URL`** in Vercel → Settings → Environment Variables to the **Render** URL (not the
-Vercel one), e.g. `https://triage-copilot-api.onrender.com`, then redeploy. `frontend/.env*` files are
-git-ignored, so Vercel never sees a local `frontend/.env.production`; it's only for local production
-builds. The value is read at **build** time (change it → redeploy) and is public, so nothing secret
-belongs in the frontend. A trailing slash is tolerated.
-
-**3. Check.** Open the Vercel URL: the deal queue should load. If it stays empty, open the browser
-console: a CORS error means the Vercel URL is missing from
-`CORS_ORIGINS`; a 404 on `/api/...` at the Vercel domain means `VITE_API_URL` is empty.
-
-Render's free plan sleeps after inactivity; the first request then takes about a minute while the
-backend wakes up. The frontend keeps retrying and loads everything once it answers.
+The app is deployed to the company's internal **Azure Container Apps** platform, with **Azure SQL**
+as its only database. The release deploys the SQL database project (`database/reinsurance-db/`, built
+into a DACPAC) before the app starts; in Azure the backend signs in to the database with the
+Container App's managed identity. The Azure OpenAI and CORS settings are the ones in
+[Configuration](04-Configuration.md).
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `service "backend" is not running` on `make seed-deals` | The app isn't started | Run `make up-local` first and wait for `Application startup complete` |
-| Backend exits with `Can't locate revision identified by '00XX'` | The database has one of *our* migrations your code doesn't have yet | Pull the latest branch; see [Database changes](05-Development-Workflow.md#database-changes) |
-| Frontend shows `Failed to resolve import "lucide-react"` (or another package) | Old `node_modules` in the container after a dependency change | `make down` then `make up` / `make up-local` (they refresh dependencies). With plain docker: `docker compose up --build --renew-anon-volumes` |
-| Pages stay empty right after starting | The backend is still applying migrations and syncing the deal data (about 20 s against Supabase) | Nothing: the frontend starts once the backend is healthy (compose healthcheck); reload the page |
-| Briefings say **built by rules**, pre-fill says **No AI model is configured** | Azure OpenAI isn't configured | Fill in the `AZURE_OPENAI_*` values in `.env`, then `make down && make up-local`. `/api/health` shows `llm_configured` |
+| `service "backend" is not running` on `make seed-deals` | The app isn't started | Run `make up` first and wait for `Application startup complete` |
+| `Invalid column name` or `Invalid object name` after pulling | `models.py` changed, but the backend never alters an existing local table | `make reset-db`, then `make up` and `make seed-deals`; see [Database changes](05-Development-Workflow.md#database-changes) |
+| Frontend shows `Failed to resolve import "lucide-react"` (or another package) | Old `node_modules` in the container after a dependency change | `make down` then `make up` / `make up-azure` (they refresh dependencies). With plain docker: `docker compose up --build --renew-anon-volumes` |
+| Pages stay empty right after starting | The backend is still creating the schema and syncing the deal data | Nothing: the frontend starts once the backend is healthy (compose healthcheck); reload the page |
+| Briefings say **built by rules**, pre-fill says **No AI model is configured** | Azure OpenAI isn't configured | Fill in the `AZURE_OPENAI_*` values in `.env`, then `make down && make up`. `/api/health` shows `llm_configured` |
 | `Bind for 0.0.0.0:5173 failed: port is already allocated` | Another app uses the port | Stop it, or stop an older copy of this stack (`docker ps`) |
-| `password authentication failed` (Supabase) | Wrong or unencoded password | Check the URI; encode special characters |
+| `make up-azure`: `DefaultAzureCredential failed` or `Login failed` | Missing or wrong `AZURE_*` values, no access to the DEV database, or not on the corporate network | Check `.env` (`DATABASE_SERVER`, `DATABASE_NAME`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`) and the network |
 | Backend fails with `set: Illegal option -` (Windows) | Script checked out with Windows line endings | The repo's `.gitattributes` prevents it; re-clone, or run `git add --renormalize .` |
-| Changes to `.env` have no effect | Containers read `.env` only when created | `make down && make up-local` (not just a restart) |
+| Changes to `.env` have no effect | Containers read `.env` only when created | `make down && make up` (not just a restart) |

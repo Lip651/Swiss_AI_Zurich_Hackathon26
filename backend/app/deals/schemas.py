@@ -84,6 +84,7 @@ class PricingRules(BaseModel):
     assign_country_weight: float = Field(0.25, ge=0, description="Experience with the cedent's country")
     assign_continuity_weight: float = Field(0.20, ge=0, description="Priced this contract before")
     assign_availability_weight: float = Field(0.25, ge=0, description="Open workload against capacity")
+    actuary_capacity: int = Field(10, ge=1, le=50, description="Open pricings every actuary can carry (open reviews count half)")
 
 
 ReferralCriterionId = Literal["deal_limit", "deal_premium", "country_exposure", "triage_conditions"]
@@ -131,7 +132,8 @@ class GateHit(BaseModel):
     category: CriterionCategory
     label: str
     detail: str = Field(description="Why it fired, with the numbers")
-    layer: int | None = Field(None, description="Contract layer that fired it (None: the deal as a whole)")
+    layer: int | None = Field(None, description="Layer that fired it (None: the contract or the deal as a whole)")
+    contract: str | None = Field(None, description="The contract that fired it, e.g. 'Alpenland Versicherung · Cat XL' (None: the deal as a whole)")
 
 
 class GateResult(BaseModel):
@@ -183,7 +185,6 @@ class DealPersonOut(ORM):
     role: DealRole
     countries: list[CountryCode]
     is_pricing_lead: bool = Field(description="Actuaries: currently the pricing lead")
-    capacity: int
     meeting_weekday: int | None = Field(description="Underwriters: weekday of the weekly 1:1 with the CUO (0 = Monday)")
     meeting_time: str | None = Field(description="Underwriters: time of the weekly 1:1, 'HH:MM' in the desk's time zone")
 
@@ -198,23 +199,61 @@ class CedentOut(ORM):
 # ---------------------------------------------------------------- deals
 
 
-class ContractIn(BaseModel):
+class LayerIn(BaseModel):
+    id: uuid.UUID | None = Field(None, description="An existing layer (kept, with its offer shares); empty = new")
     layer: int = Field(1, ge=1)
-    structure: Structure
     limit_amount: float = Field(ge=0, description="Limit (100%), in the contract currency")
     retention_amount: float = Field(0, ge=0, description="Retention / attachment point (100%)")
     premium_amount: float = Field(ge=0, description="Estimated premium income (EPI, 100%)")
-    currency: Currency = "EUR"
     share_pct: float = Field(gt=0, le=100, description="Our share in %")
+
+
+class ContractIn(BaseModel):
+    """A reinsurance contract: one cedent, one structure, one or more layers."""
+
+    id: uuid.UUID | None = Field(None, description="An existing contract (kept, with its pricings and chat); empty = new")
+    cedent: str = Field(min_length=1)
+    sap_number: str | None = Field(None, max_length=40, description="SAP contract number: known for renewals, required to register in SAP")
+    structure: Structure
+    currency: Currency = "EUR"
+    countries: list[CountryCode] = Field([], description="Countries the contract is exposed to (usually the underwriter's)")
     commission_pct: float | None = Field(None, ge=0, le=100)
     profit_commission_pct: float | None = Field(None, ge=0, le=100)
     unlimited_reinstatements: bool = False
     deviations: str | None = Field(None, description="Deviations from the underwriting guidelines (free text)")
-    lines: list[LineOfBusiness] = Field([], description="Lines this contract covers (a multi-line contract lists several); empty = the deal's line")
+    layers: list[LayerIn] = []
+
+    @field_validator("cedent")
+    @classmethod
+    def _strip_cedent(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value.strip()
+
+    @field_validator("sap_number")
+    @classmethod
+    def _blank_sap(cls, value: str | None) -> str | None:
+        return value.strip() or None if value else None
 
 
-class ContractOut(ContractIn, ORM):
-    id: uuid.UUID
+class ProgramIn(BaseModel):
+    """Contracts with a common exposure; one or more lines of business."""
+
+    id: uuid.UUID | None = Field(None, description="An existing program; empty = new")
+    name: str = Field(min_length=1, description="e.g. 'Property', 'Motor'")
+    lines: list[LineOfBusiness] = Field([], description="The program's lines of business (one or more)")
+    contracts: list[ContractIn] = []
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value.strip()
+
+
+class LayerOut(LayerIn, ORM):
+    id: uuid.UUID  # type: ignore[assignment]
     limit_share_eur: float
     premium_share_eur: float
     quoted_share: float | None = Field(description="Offer: our quoted share (%)")
@@ -223,28 +262,39 @@ class ContractOut(ContractIn, ORM):
     signed_share: float | None = Field(description="The signed line (%); 0 = not taken up")
 
 
-class DealFields(BaseModel):
-    """The submission setup. Only name and cedent are needed to save; submitting to the gate checks the rest."""
+class ContractOut(ContractIn, ORM):
+    id: uuid.UUID  # type: ignore[assignment]
+    program_id: uuid.UUID
+    lines: list[LineOfBusiness] = Field(description="The program's lines")
+    layers: list[LayerOut]  # type: ignore[assignment]
+    limit_share_eur: float
+    premium_share_eur: float
 
-    name: str = Field(min_length=1, description="Programme / treaty name, e.g. 'Property Cat XL'")
-    cedent: str = Field(min_length=1)
+
+class ProgramOut(ProgramIn, ORM):
+    id: uuid.UUID  # type: ignore[assignment]
+    contracts: list[ContractOut]  # type: ignore[assignment]
+
+
+class DealFields(BaseModel):
+    """The submission setup. Only the name is needed to save; submitting to the gate checks the rest."""
+
+    name: str = Field(min_length=1, description="Deal name, e.g. 'Property Cat XL'")
     broker: str | None = Field(None, description="Empty: direct business")
-    countries: list[CountryCode] = []
     underwriting_year: int | None = Field(None, ge=2000, le=2100)
     inception: date | None = None
     expiry: date | None = None
     quote_deadline: date | None = Field(None, description="When the broker needs our quote")
     pricing_due_date: date | None = Field(None, description="When the underwriter needs the pricing (default: a few working days before the quote deadline)")
     multi_year: bool = False
-    line_of_business: LineOfBusiness | None = None
     business_type: BusinessType = "treaty"
     new_business: bool = Field(True, description="New business (True) or renewal (False)")
     retro: bool = Field(False, description="Retrocession")
     submission_text: str = Field("", description="Broker email / slip text")
     renewal_of: uuid.UUID | None = Field(None, description="The earlier deal this one renews (set when copying from it)")
-    contracts: list[ContractIn] = []
+    programs: list[ProgramIn] = []
 
-    @field_validator("name", "cedent")
+    @field_validator("name")
     @classmethod
     def _strip(cls, value: str) -> str:
         if not value.strip():
@@ -271,9 +321,12 @@ class DealOut(ORM):
     number: int
     source: str
     name: str
-    cedent: str
+    cedent: str = Field(description="The first contract's cedent")
+    cedents: list[str] = Field(description="Every contract's cedent")
     broker: str | None
-    countries: list[CountryCode]
+    countries: list[CountryCode] = Field(description="Every contract's countries")
+    lines: list[LineOfBusiness] = Field(description="Every program's lines of business")
+    sap_numbers: list[str] = Field(description="The contracts' SAP numbers")
     underwriting_year: int | None
     inception: date | None
     expiry: date | None
@@ -292,6 +345,9 @@ class DealOut(ORM):
     premium_share_eur: float = Field(description="Sum over contracts, at our share")
     limit_share_eur: float
     contract_count: int
+    program_count: int
+    pricings_done: int = Field(0, description="Completed pricings of the deal (all rounds)")
+    pricings_total: int = Field(0, description="All pricings of the deal; 0 before Ready for pricing")
     created_at: datetime
     updated_at: datetime
     # Triage meeting (triage-required deals only): computed from the underwriter's weekly 1:1 or the ad-hoc slot
@@ -327,7 +383,7 @@ class DealDetail(DealOut):
     multi_year: bool
     retro: bool
     submission_text: str
-    contracts: list[ContractOut]
+    programs: list[ProgramOut]
     files: list[DealFileOut]
     gate_result: GateResult | None
     gate_preview: GateResult | None = Field(description="What the gate would say now (only while the setup is editable)")
@@ -384,17 +440,17 @@ class DealComplete(DealActor):
 
 
 class ShareEntry(BaseModel):
-    contract_id: uuid.UUID
+    layer_id: uuid.UUID
     share: float = Field(ge=0, le=100, description="%")
 
 
 class DealQuote(DealActor):
-    shares: list[ShareEntry] = Field([], description="Quoted share per contract")
+    shares: list[ShareEntry] = Field([], description="Quoted share per layer")
     note: str | None = None
 
 
 class DealFots(DealActor):
-    shares: list[ShareEntry] = Field([], description="Share offered to us per contract")
+    shares: list[ShareEntry] = Field([], description="Share offered to us per layer")
     offer_deadline: date | None = Field(None, description="When we must respond (replaces the quote deadline)")
     note: str | None = None
 
@@ -407,12 +463,21 @@ class DealFotRepricing(DealActor):
 
 
 class DealWrite(DealActor):
-    shares: list[ShareEntry] = Field(min_length=1, description="Our written line per contract (every contract)")
+    shares: list[ShareEntry] = Field(min_length=1, description="Our written line per layer (every layer)")
     note: str | None = None
 
 
 class DealResponse(DealActor):
-    shares: list[ShareEntry] = Field(min_length=1, description="Signed share per contract (every contract); 0 everywhere = not taken up")
+    shares: list[ShareEntry] = Field(min_length=1, description="Signed share per layer (every layer); 0 everywhere = not taken up")
+
+
+class SapNumberEntry(BaseModel):
+    contract_id: uuid.UUID
+    sap_number: str = Field(min_length=1, max_length=40)
+
+
+class DealSapRegistered(DealActor):
+    sap_numbers: list[SapNumberEntry] = Field([], description="SAP numbers of contracts that have none yet (every contract needs one)")
 
 
 class DealReferralAction(DealActor):
@@ -474,7 +539,8 @@ class KnowledgeSource(BaseModel):
 
 
 class ExtractedContract(BaseModel):
-    """One contract as read from the submission. Every field may be null when the text doesn't say."""
+    """One layer (or section) of a contract as read from the submission: the setup groups layers of the same
+    structure into one contract. Every field may be null when the text doesn't say."""
 
     layer: int | None
     structure: Structure | None
@@ -520,10 +586,15 @@ class DealExtraction(BaseModel):
     model: str
 
 
-class RenewalCandidate(BaseModel):
+class ContractCandidate(BaseModel):
+    """A past contract like the one being set up. Picking it copies its whole deal (renewal template)."""
+
     deal: DealOut
-    score: float = Field(description="0-1, mostly cedent + deal name similarity")
-    name_similarity: float = Field(description="Cedent + deal name text similarity, 0-1")
+    contract: ContractOut
+    program: str = Field(description="The contract's program name")
+    score: float = Field(description="0-1: cedent, structure, deal name, lines and countries (plus embeddings)")
+    matched: list[Literal["cedent", "structure", "name", "lines", "countries"]] = Field(description="What matches the contract being set up")
+    same_programme: bool = Field(description="Same cedent and nearly the same deal name: most likely an earlier version of this deal")
     semantic_similarity: float | None = Field(description="Embedding similarity of 'cedent - deal name', 0-1")
 
 
@@ -637,7 +708,7 @@ class DealInsights(BaseModel):
 
 class ChatMessageOut(ORM):
     id: uuid.UUID
-    structure: Structure
+    contract_id: uuid.UUID
     author: str
     author_name: str = Field("", description="The author's name (the email when unknown)")
     author_role: str | None = None
@@ -647,7 +718,7 @@ class ChatMessageOut(ORM):
 
 class ChatMessageIn(BaseModel):
     by: str = Field(description="Email of the person writing")
-    structure: Structure = Field(description="The contract: all layers of this structure")
+    contract_id: uuid.UUID = Field(description="The contract the message is about")
     body: str = Field(min_length=1, max_length=4000)
 
 

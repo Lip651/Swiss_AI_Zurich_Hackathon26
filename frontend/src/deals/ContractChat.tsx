@@ -1,15 +1,13 @@
-// The small chat of each contract (all layers of a structure): the underwriter and the actuaries talk
-// about the contract here. Every message notifies the deal's underwriter and the contract's first actuary.
+// The small chat of each contract: the underwriter and the actuaries talk about the contract here.
+// Every message notifies the deal's underwriter and the contract's first actuary.
 import { MessagesSquare, Send } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useDealChat, usePostChat } from '../api/dealHooks'
-import type { ChatMessage, Structure } from '../api/types'
+import type { ChatMessage } from '../api/types'
 import { Button, Card, ErrorBox } from '../components/ui'
-import { contractGroups, layersLabel } from './contracts'
+import { contractLabel, type ContractRef } from './contracts'
 import { useDealViewer } from './context'
-import { DEAL_ROLE_LABEL, STRUCTURE_LABEL_SHORT } from './labels'
-
-type Contract = { structure: Structure; layer: number }
+import { DEAL_ROLE_LABEL } from './labels'
 
 function Thread({ messages, you }: { messages: ChatMessage[]; you: string }) {
   const end = useRef<HTMLDivElement>(null)
@@ -35,40 +33,40 @@ function Thread({ messages, you }: { messages: ChatMessage[]; you: string }) {
   )
 }
 
-/** `contracts`: the deal's layers (or only those a pricing covers). One tab per contract. */
-export default function ContractChatCard({ dealId, contracts, title = 'Contract chat' }: { dealId: string; contracts: Contract[]; title?: string }) {
+/** `contracts`: the deal's contracts (or only those a pricing covers). One tab per contract. */
+export default function ContractChatCard({ dealId, contracts, title = 'Contract chat' }: { dealId: string; contracts: ContractRef[]; title?: string }) {
   const { person } = useDealViewer()
   const { data } = useDealChat(dealId, person?.email)
   const post = usePostChat()
-  const groups = contractGroups(contracts)
-  const [picked, setPicked] = useState<Structure | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const [text, setText] = useState('')
-  if (!person || !groups.length) return null
-  const structure = picked && groups.some((g) => g.structure === picked) ? picked : groups[0].structure
-  const messages = (data ?? []).filter((m) => m.structure === structure)
+  if (!person || !contracts.length) return null
+  const current = contracts.find((c) => c.id === picked) ?? contracts[0]
+  const messages = (data ?? []).filter((m) => m.contract_id === current.id)
+  const severalCedents = new Set(contracts.map((c) => c.cedent)).size > 1
   const send = (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
-    post.mutate({ dealId, by: person.email, structure, body: text.trim() }, { onSuccess: () => setText('') })
+    post.mutate({ dealId, by: person.email, contract_id: current.id, body: text.trim() }, { onSuccess: () => setText('') })
   }
   return (
     <Card title={title} icon={<MessagesSquare size={15} />}>
       <div className="flex flex-col gap-3">
-        {groups.length > 1 && (
+        {contracts.length > 1 && (
           <div className="inline-flex max-w-full self-start overflow-x-auto rounded-lg border border-line bg-surface p-0.5">
-            {groups.map((g) => {
-              const n = (data ?? []).filter((m) => m.structure === g.structure).length
+            {contracts.map((c) => {
+              const n = (data ?? []).filter((m) => m.contract_id === c.id).length
               return (
-                <button key={g.structure} type="button" onClick={() => setPicked(g.structure)}
-                  className={`rounded-md px-3 py-1 text-sm whitespace-nowrap transition ${g.structure === structure ? 'bg-ink text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
-                  {STRUCTURE_LABEL_SHORT[g.structure]} · {layersLabel(g.layers.map((c) => c.layer))}
+                <button key={c.id} type="button" onClick={() => setPicked(c.id)} title={`${c.program}: ${contractLabel(c, true)}`}
+                  className={`rounded-md px-3 py-1 text-sm whitespace-nowrap transition ${c.id === current.id ? 'bg-ink text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
+                  {contractLabel(c, severalCedents)}
                   {n > 0 && <span className="ml-1.5 rounded-full bg-black/10 px-1.5 text-[11px] tabular">{n}</span>}
                 </button>
               )
             })}
           </div>
         )}
-        {groups.length === 1 && <p className="text-xs text-muted">{STRUCTURE_LABEL_SHORT[structure]} · {layersLabel(groups[0].layers.map((c) => c.layer))}</p>}
+        <p className="text-xs text-muted">{current.program}: {contractLabel(current, true)}</p>
         <Thread messages={messages} you={person.email} />
         <form onSubmit={send} className="flex items-end gap-2">
           <label className="sr-only" htmlFor={`chat-${dealId}`}>Message</label>

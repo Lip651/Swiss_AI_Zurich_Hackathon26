@@ -5,18 +5,18 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
-from sqlalchemy import func, nulls_last, or_, select
-from sqlalchemy.dialects.postgresql import array
+from sqlalchemy import UnicodeText, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
+from app.dbtypes import json_has_any, nulls_last
 from app.deals import access, insights, meetings, offer, referral_flow, service
 from app.deals.domain import (
-    CLOSED,
     COUNTRY_NAMES,
     DECISION_STATUS,
     EDITABLE,
+    FINISHED,
     OFFICE_COUNTRIES,
     OPEN,
     STRUCTURE_LABELS,
@@ -27,7 +27,6 @@ from app.deals.domain import (
 from app.deals.schemas import (
     AdhocSlot,
     CedentOut,
-    ContractIn,
     CountryOut,
     DealActor,
     DealAssign,
@@ -47,6 +46,7 @@ from app.deals.schemas import (
     DealQuote,
     DealReferralAction,
     DealResponse,
+    DealSapRegistered,
     DealWrite,
     ShareEntry,
     DealReference,
@@ -60,7 +60,7 @@ from app.deals.schemas import (
     PreviousTriage,
     UnderwriterMeeting,
 )
-from app.models import Cedent, Deal, DealFile, DealPerson, Pricing
+from app.models import Cedent, Deal, DealContract, DealFile, DealPerson, DealProgram, Pricing
 from app.pricing import service as pricing_service
 
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -107,14 +107,14 @@ def check_underwriter(db: Session, email: str | None, deal: Deal) -> None:
 
 def apply_fields(db: Session, deal: Deal, body: DealFields) -> None:
     rules, _ = service.load_rules(db)
-    for field, value in body.model_dump(exclude={"contracts", "by", "underwriter"}).items():
+    for field, value in body.model_dump(exclude={"programs", "by", "underwriter"}).items():
         setattr(deal, field, value)
-    service.set_contracts(deal, body.contracts, rules)
+    service.set_programs(deal, body.programs, rules)
     service.refresh_priority(db, deal, rules)
 
 
 TZ = ZoneInfo(settings.deals_timezone)
-COMPUTED = ("next_meeting_at", "meeting_kind", "meeting_flag", "triage_reasons", "gate_preview", "missing_for_submit",
+COMPUTED = ("pricings_done", "pricings_total", "next_meeting_at", "meeting_kind", "meeting_flag", "triage_reasons", "gate_preview", "missing_for_submit",
             "allowed_actions", "previous")
 
 
@@ -132,10 +132,22 @@ def people_by_email(db: Session) -> dict[str, DealPerson]:
     return {p.email: p for p in db.scalars(select(DealPerson))}
 
 
+def pricing_progress(db: Session, deals: list[Deal]) -> dict[uuid.UUID, tuple[int, int]]:
+    """Per deal: (completed pricings, all pricings)."""
+    if not deals:
+        return {}
+    rows = db.execute(select(Pricing.deal_id, func.count(), func.sum(case((Pricing.status == "completed", 1), else_=0)))
+                      .where(Pricing.deal_id.in_([d.id for d in deals])).group_by(Pricing.deal_id)).all()
+    return {deal_id: (int(done or 0), int(total)) for deal_id, total, done in rows}
+
+
 def outs(db: Session, deals: list[Deal]) -> list[DealOut]:
     people, now = people_by_email(db), datetime.now(timezone.utc)
+    progress = pricing_progress(db, deals)
     return [DealOut.model_validate({**{k: getattr(d, k) for k in DealOut.model_fields if k not in COMPUTED},
-                                    **meeting_fields(d, people, now)}) for d in deals]
+                                    **meeting_fields(d, people, now),
+                                    "pricings_done": progress.get(d.id, (0, 0))[0],
+                                    "pricings_total": progress.get(d.id, (0, 0))[1]}) for d in deals]
 
 
 def detail(db: Session, deal: Deal, person: DealPerson) -> DealDetail:
@@ -143,6 +155,7 @@ def detail(db: Session, deal: Deal, person: DealPerson) -> DealDetail:
     return DealDetail.model_validate({
         **{k: getattr(deal, k) for k in DealDetail.model_fields if k not in COMPUTED},
         **meeting_fields(deal, people_by_email(db), datetime.now(timezone.utc)),
+        **dict(zip(("pricings_done", "pricings_total"), pricing_progress(db, [deal]).get(deal.id, (0, 0)))),
         "gate_preview": service.run_gate(db, deal) if editable else None,
         "missing_for_submit": service.missing_for_submit(deal) if editable else [],
         "allowed_actions": access.allowed_actions(person, deal),
@@ -199,8 +212,7 @@ def update_deal_rules(body: DealRulesUpdate, db: Session = Depends(get_db)) -> D
     row = service.rule_set(db)
     row.rules, row.version, row.updated_by = body.rules.model_dump(mode="json"), row.version + 1, person.email
     for deal in db.scalars(select(Deal).where(Deal.status.in_(OPEN))):
-        contracts = [ContractIn.model_validate(c, from_attributes=True) for c in deal.contracts]
-        service.set_contracts(deal, contracts, body.rules)  # EUR amounts at the new FX rates
+        service.refresh_eur(deal, body.rules)  # EUR amounts at the new FX rates
         service.refresh_priority(db, deal, body.rules)
     for pricing in db.scalars(select(Pricing).where(Pricing.status != "completed", Pricing.source != "archive")):
         pricing_service.refresh_priority(db, pricing)  # the pricing weights may have changed too
@@ -217,7 +229,7 @@ def list_deals(
     as_user: str = Query(..., description="Email of the person viewing: decides what they may see"),
     view: DealView = Query("all"),
     status: DealStatus | None = None,
-    q: str | None = Query(None, description="Search deal name and cedent"),
+    q: str | None = Query(None, description="Search deal name, cedents and SAP numbers"),
     include_closed: bool = Query(False, description="Also list ready-for-pricing, declined and rejected deals"),
     sort: str = Query("priority_score", pattern="^(priority_score|number|quote_deadline)$"),
     limit: int = Query(100, ge=1, le=500),
@@ -230,15 +242,15 @@ def list_deals(
     if not access.sees_everything(person):
         if person.role != "underwriter" or not person.countries:
             return DealPage(items=[], total=0)
-        stmt = stmt.where(Deal.countries.has_any(array(person.countries)))
+        stmt = stmt.where(json_has_any(Deal.countries, person.countries))
     if view == "action":
         waiting_on = {
             "assistant": Deal.status.in_(EDITABLE)
                          | (Deal.status.in_(("signed", "not_taken_up")) & Deal.sap_registered_at.is_(None)),  # SAP to register
-            "underwriter": (Deal.underwriter == person.email) & (Deal.status.in_((*EDITABLE, "triage_not_required", "offer", "written"))
-                                                                 | ((Deal.status == "referral") & Deal.referral_cuo.is_not(True))
-                                                                 | (Deal.status.in_(("signed", "not_taken_up")) & Deal.sap_registered_at.is_(None))),
-            "cuo": (Deal.status == "triage_required") | ((Deal.status == "referral") & Deal.referral_cuo.is_(True)),
+            "underwriter": (Deal.underwriter == person.email) & ((Deal.status.in_((*EDITABLE, "triage_not_required", "offer", "written"))
+                                                                 | ((Deal.status == "referral") & (Deal.referral_cuo.is_(None) | (Deal.referral_cuo == False)))
+                                                                 | (Deal.status.in_(("signed", "not_taken_up")) & Deal.sap_registered_at.is_(None)))),
+            "cuo": (Deal.status == "triage_required") | ((Deal.status == "referral") & (Deal.referral_cuo == True)),
             "admin": Deal.status.in_((*OPEN, "referral")),
             "actuary": Deal.status == "ready_for_pricing",
         }[person.role]
@@ -248,14 +260,17 @@ def list_deals(
         stmt = stmt.where(mine == person.email) if mine is not None else stmt
     if status:
         stmt = stmt.where(Deal.status == status)
-    elif not include_closed and view != "mine":
-        stmt = stmt.where(Deal.status.not_in(CLOSED))
+    elif not include_closed and view == "all":
+        # Hide only deals with nothing left to do; priced, referred and offered deals stay listed
+        done = Deal.status.in_(FINISHED) | (Deal.status.in_(("signed", "not_taken_up")) & Deal.sap_registered_at.is_not(None))
+        stmt = stmt.where(~done)
     if q:
-        stmt = stmt.where(or_(Deal.name.ilike(f"%{q}%"), Deal.cedent.ilike(f"%{q}%")))
+        sap = select(DealProgram.deal_id).join(DealContract).where(DealContract.sap_number.ilike(f"%{q}%"))
+        stmt = stmt.where(or_(Deal.name.ilike(f"%{q}%"), cast(Deal.cedents, UnicodeText).ilike(f"%{q}%"), Deal.id.in_(sap)))
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     order = {
-        "priority_score": [nulls_last(Deal.priority_score.desc())],
-        "quote_deadline": [nulls_last(Deal.quote_deadline.asc())],
+        "priority_score": nulls_last(Deal.priority_score, desc=True),
+        "quote_deadline": nulls_last(Deal.quote_deadline),
         "number": [],
     }[sort]
     items = db.scalars(stmt.order_by(*order, Deal.number.desc()).limit(limit).offset(offset)).all()
@@ -272,9 +287,9 @@ def list_triage_meetings(as_user: str = Query(...), db: Session = Depends(get_db
     underwriters = [p for p in people.values() if p.role == "underwriter" and (access.sees_everything(person) or p.email == person.email)]
     if not underwriters:
         return MeetingsOverview(timezone=settings.deals_timezone, needs_slot=[], ad_hoc=[], weekly=[])
-    waiting_for_cuo = (Deal.status == "triage_required") | ((Deal.status == "referral") & Deal.referral_cuo.is_(True))
+    waiting_for_cuo = (Deal.status == "triage_required") | ((Deal.status == "referral") & (Deal.referral_cuo == True))
     deals = db.scalars(select(Deal).where(waiting_for_cuo, Deal.underwriter.in_([u.email for u in underwriters]))
-                       .order_by(nulls_last(Deal.priority_score.desc()), Deal.number)).all()
+                       .order_by(*nulls_last(Deal.priority_score, desc=True), Deal.number)).all()
     rows = outs(db, list(deals))
     far = datetime.max.replace(tzinfo=timezone.utc)
     weekly = sorted(
@@ -297,7 +312,7 @@ def deal_insights(as_user: str = Query(...), db: Session = Depends(get_db)) -> D
     if not access.sees_everything(person):
         if person.role != "underwriter" or not person.countries:
             return insights.compute([], flagged=0)
-        stmt = stmt.where(Deal.countries.has_any(array(person.countries)))
+        stmt = stmt.where(json_has_any(Deal.countries, person.countries))
     deals = list(db.scalars(stmt))
     people, now = people_by_email(db), datetime.now(timezone.utc)
     flagged = sum(1 for d in deals if meetings.meeting_for(d, people.get(d.underwriter or ""), now, TZ)[2])
@@ -329,7 +344,7 @@ def create_deal(body: DealCreate, db: Session = Depends(get_db)) -> DealDetail:
     apply_fields(db, deal, body)
     check_underwriter(db, body.underwriter, deal)
     deal.underwriter = body.underwriter
-    if body.contracts or body.line_of_business:
+    if body.programs:
         deal.status = "setup"
     deal.add_activity(person.email, "created", f"Underwriter: {body.underwriter}" if body.underwriter else None)
     db.add(deal)
@@ -345,7 +360,7 @@ def get_deal_detail(deal_id: uuid.UUID, as_user: str = Query(...), db: Session =
 
 @router.put("/{deal_id}", response_model=DealDetail)
 def update_deal(deal_id: uuid.UUID, body: DealUpdate, db: Session = Depends(get_db)) -> DealDetail:
-    """Save the submission setup (contracts are replaced as a whole)."""
+    """Save the submission setup: programs, contracts and layers as a whole (rows keep their id)."""
     person = get_person(db, body.by)
     deal = get_deal(db, deal_id, person)
     require(access.can_edit(person, deal), deal, EDITABLE, "edit the submission setup", "an assistant or the deal's underwriter")
@@ -497,18 +512,18 @@ def offer_guard(db: Session, deal_id: uuid.UUID, by: str, step: str, what: str) 
 
 
 def share_map(deal: Deal, shares: list[ShareEntry], every: bool) -> dict:
-    ids = {c.id for c in deal.contracts}
-    given = {s.contract_id: s.share for s in shares}
+    ids = {x.id for x in deal.layers}
+    given = {s.layer_id: s.share for s in shares}
     if not set(given) <= ids:
-        raise HTTPException(status_code=400, detail="A share refers to a contract of another deal")
+        raise HTTPException(status_code=400, detail="A share refers to a layer of another deal")
     if every and set(given) != ids:
-        raise HTTPException(status_code=400, detail="Give a share for every contract")
+        raise HTTPException(status_code=400, detail="Give a share for every layer of every contract")
     return given
 
 
 @router.post("/{deal_id}/quote", response_model=DealDetail)
 def place_quotation(deal_id: uuid.UUID, body: DealQuote, db: Session = Depends(get_db)) -> DealDetail:
-    """Optional, before the FOTs: the quotation (date, quoted share per contract, note). No prices."""
+    """Optional, before the FOTs: the quotation (date, quoted share per layer, note). No prices."""
     person, deal = offer_guard(db, deal_id, body.by, "quote", "place a quotation")
     offer.quote(deal, person.email, share_map(deal, body.shares, every=False), (body.note or "").strip() or None)
     db.commit()
@@ -517,7 +532,7 @@ def place_quotation(deal_id: uuid.UUID, body: DealQuote, db: Session = Depends(g
 
 @router.post("/{deal_id}/fots", response_model=DealDetail)
 def record_fots(deal_id: uuid.UUID, body: DealFots, db: Session = Depends(get_db)) -> DealDetail:
-    """The firm order terms arrived: share offered per contract and the offer deadline (respond-by)."""
+    """The firm order terms arrived: share offered per layer and the offer deadline (respond-by)."""
     person, deal = offer_guard(db, deal_id, body.by, "fots", "record the FOTs")
     offer.fots(deal, person.email, share_map(deal, body.shares, every=False), body.offer_deadline, (body.note or "").strip() or None)
     db.commit()
@@ -540,7 +555,7 @@ def repricing_per_fots(deal_id: uuid.UUID, body: DealFotRepricing, db: Session =
 
 @router.post("/{deal_id}/write", response_model=DealDetail)
 def write_deal(deal_id: uuid.UUID, body: DealWrite, db: Session = Depends(get_db)) -> DealDetail:
-    """We write the deal: our written line per contract. Then we wait for the cedent's answer."""
+    """We write the deal: our written line per layer. Then we wait for the cedent's answer."""
     person, deal = offer_guard(db, deal_id, body.by, "write", "write the deal")
     offer.write(deal, person.email, share_map(deal, body.shares, every=True), (body.note or "").strip() or None)
     db.commit()
@@ -549,7 +564,7 @@ def write_deal(deal_id: uuid.UUID, body: DealWrite, db: Session = Depends(get_db
 
 @router.post("/{deal_id}/response", response_model=DealDetail)
 def cedent_response(deal_id: uuid.UUID, body: DealResponse, db: Session = Depends(get_db)) -> DealDetail:
-    """The cedent's answer: the signed share per contract (0% everywhere = not taken up)."""
+    """The cedent's answer: the signed share per layer (0% everywhere = not taken up)."""
     person, deal = offer_guard(db, deal_id, body.by, "response", "record the cedent's answer")
     offer.response(deal, person.email, share_map(deal, body.shares, every=True))
     db.commit()
@@ -558,7 +573,7 @@ def cedent_response(deal_id: uuid.UUID, body: DealResponse, db: Session = Depend
 
 @router.get("/{deal_id}/sap-export", response_class=Response)
 def sap_export(deal_id: uuid.UUID, as_user: str = Query(...), db: Session = Depends(get_db)) -> Response:
-    """The conditions for SAP, one row per contract (CSV, semicolon-separated)."""
+    """The conditions for SAP, one row per layer, with the contract's SAP number (CSV, semicolon-separated)."""
     person = get_person(db, as_user)
     deal = get_deal(db, deal_id, person)
     if deal.status not in ("signed", "not_taken_up"):
@@ -572,14 +587,23 @@ def sap_export(deal_id: uuid.UUID, as_user: str = Query(...), db: Session = Depe
 
 
 @router.post("/{deal_id}/sap-registered", response_model=DealDetail)
-def sap_registered(deal_id: uuid.UUID, body: DealActor, db: Session = Depends(get_db)) -> DealDetail:
-    """Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP."""
+def sap_registered(deal_id: uuid.UUID, body: DealSapRegistered, db: Session = Depends(get_db)) -> DealDetail:
+    """Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP. Every
+    contract needs its SAP number: those still missing are given here."""
     person = get_person(db, body.by)
     deal = get_deal(db, deal_id, person)
     if deal.sap_registered_at:
         raise HTTPException(status_code=409, detail=f"Already registered in SAP by {deal.sap_registered_by}")
     require(access.can_register_sap(person, deal), deal, ("signed", "not_taken_up"), "confirm the SAP registration",
             "an assistant or the deal's underwriter")
+    by_id = {c.id: c for c in deal.contracts}
+    if not {s.contract_id for s in body.sap_numbers} <= set(by_id):
+        raise HTTPException(status_code=400, detail="A SAP number refers to a contract of another deal")
+    for s in body.sap_numbers:
+        by_id[s.contract_id].sap_number = s.sap_number
+    missing = [service.contract_label(c) for c in deal.contracts if not c.sap_number]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Give the SAP number of every contract (missing: {', '.join(missing)})")
     offer.registered(deal, person)
     db.commit()
     return detail(db, deal, person)

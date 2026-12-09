@@ -16,7 +16,7 @@ export function PricingStatusPill({ pricing }: { pricing: Pick<Pricing, 'status'
 }
 
 const FIRST_STEPS = ['in_preparation', 'handed_over', 'done'] as const  // "not started" = none of them reached yet
-const REVIEW_STEPS = ['waiting', 'in_review', 'done'] as const
+const REVIEW_STEPS = ['in_review', 'done'] as const  // the hand-over starts the review; before it none is reached
 
 function Lane({ title, email, steps, current, labels, you }: {
   title: string
@@ -45,12 +45,6 @@ function Lane({ title, email, steps, current, labels, you }: {
   )
 }
 
-/** The reviewer's status in words: "waiting" means something else before and after the hand-over. */
-function reviewLabels(pricing: Pricing): Record<string, string> {
-  const handedOver = pricing.first_status === 'handed_over' || pricing.first_status === 'done'
-  return { ...REVIEW_STATUS_LABEL, waiting: handedOver ? 'Ready to review' : REVIEW_STATUS_LABEL.waiting }
-}
-
 /** Where each actuary stands. Roll-forwards have no reviewer lane. */
 export function ActuaryLanes({ pricing, you }: { pricing: Pricing; you?: string }) {
   const firstSteps = pricing.reviewer ? FIRST_STEPS : FIRST_STEPS.filter((s) => s !== 'handed_over')
@@ -58,7 +52,7 @@ export function ActuaryLanes({ pricing, you }: { pricing: Pricing; you?: string 
     <div className="flex flex-col gap-4">
       <Lane title="First actuary" email={pricing.first_actuary} steps={firstSteps} current={pricing.first_status} labels={FIRST_STATUS_LABEL} you={you} />
       {pricing.reviewer && pricing.review_status && (
-        <Lane title="Reviewing actuary" email={pricing.reviewer} steps={REVIEW_STEPS} current={pricing.review_status} labels={reviewLabels(pricing)} you={you} />
+        <Lane title="Reviewing actuary" email={pricing.reviewer} steps={REVIEW_STEPS} current={pricing.review_status} labels={REVIEW_STATUS_LABEL} you={you} />
       )}
     </div>
   )
@@ -71,7 +65,7 @@ export function ActuaryCell({ pricing, you }: { pricing: Pricing; you?: string }
     <span className="flex flex-col text-xs">
       <span><PersonName email={pricing.first_actuary} you={you} /> <span className="text-muted">· {FIRST_STATUS_LABEL[pricing.first_status].toLowerCase()}</span></span>
       {pricing.reviewer && pricing.review_status && (
-        <span className="text-muted">review: <PersonName email={pricing.reviewer} you={you} /> · {reviewLabels(pricing)[pricing.review_status].toLowerCase()}</span>
+        <span className="text-muted">review: <PersonName email={pricing.reviewer} you={you} /> · {REVIEW_STATUS_LABEL[pricing.review_status].toLowerCase()}</span>
       )}
     </span>
   )

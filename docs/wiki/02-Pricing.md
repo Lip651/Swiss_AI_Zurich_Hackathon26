@@ -1,8 +1,9 @@
 # 2 · Pricing
 
 After triage, every contract of a deal that is **Triage completed · Ready for pricing** is priced by
-the pricing team. A contract is **all the layers of one structure** (a Cat XL with three layers is one
-contract): its layers are always priced together, in one pricing ("Cat XL · layers 1-3"). The app keeps everyone in sync: who prices what, where each pricing stands, and
+the pricing team: **one pricing per contract** (one cedent, one structure; see the deal structure in
+[Deal triage](01-Reinsurance-Deal-Triage.md#deal-structure)). Its layers are always priced together ("Cat XL · layers 1-3"),
+and the pricing takes the contract's cedent and countries and its program's lines. The app keeps everyone in sync: who prices what, where each pricing stands, and
 when it is ready. It records no figures (the results stay in the actuaries' workbooks for now). The
 agreed requirements are in [docs/pricing/SPEC.md](../pricing/SPEC.md); this page is the guide.
 
@@ -12,7 +13,7 @@ All actuaries, deals and the pricing history are **synthetic**.
 
 ## Run it
 
-Pricing comes with the deal module: `make up-local`, then `make seed-deals` once (it also creates 3
+Pricing comes with the deal module: `make up`, then `make seed-deals` once (it also creates 3
 years of simulated pricing history). Open **Pricing** in the sidebar, and use the persona button
 to act as an actuary (the group "Pricing actuaries").
 
@@ -20,15 +21,23 @@ to act as an actuary (the group "Pricing actuaries").
 
 One table of every pricing, filtered by **status**: **All open**, **To assign**, **Repricing** (when
 there are some), **Assigned**, **In progress**, **Completed** and **All**, each with its count.
-Actuaries can narrow it to **My pricings** (as first actuary) or **My reviews**. The pricing lead
-starts on "To assign", everybody else on "All open".
+Actuaries also choose whose: **My pricings** (as first actuary), **My reviews** or **Everyone**.
+Actuaries start on "All open" of My pricings; the pricing lead starts on "To assign" of Everyone
+(contracts to assign have no actuary yet).
+
+Above the list, the pricing lead (and the admin) see **Team workload**: every actuary's **current**
+open work, live from the pricings: open pricings as first actuary, open reviews (open = assigned or in
+progress), the pricings they completed as first actuary in the last 30 days (history, not load), and a load bar (open pricings + half the open reviews) against the **actuary
+capacity** (10 by default; one number for every actuary, set by the admin under **Rules → Actuary
+capacity**). Other actuaries don't see the card. The **Pricing dashboard** shows the same load as a
+percentage per actuary (100% = at capacity).
 
 ## Who does what
 
 | Role | Does |
 |---|---|
 | **Pricing lead** (one actuary at a time, Mathilde Roux in the demo) | Assigns each pricing: type, first actuary, reviewing actuary. Can change a pricing's due date and relink its earlier pricing |
-| **Pricing actuary** (6 in the demo) | Prices as first actuary or reviews as reviewing actuary; sees every pricing, acts on their own. **Any actuary can "Act as pricing lead"** (e.g. while the lead is away): the function moves to them |
+| **Pricing actuary** (Stefan Huber and the lead, 2 in the demo) | Prices as first actuary or reviews as reviewing actuary; sees every pricing, acts on their own. **Any actuary can "Act as pricing lead"** (e.g. while the lead is away): the function moves to them |
 | **Underwriter** | Sets the pricing due date; is notified when pricings are ready |
 | **Admin** | Can revoke the lead function; sets the pricing weights on **Gate & priority rules** |
 
@@ -57,10 +66,10 @@ flowchart LR
 
 Not every pricing is one contract:
 
-- **Layers**: always together. The layers of a structure are one contract and one pricing, with the
-  contract's terms (commission, reinstatements, deviations) entered once in the setup.
-- **Multi-line contracts**: in the setup, a layer can list several lines of business ("multi-line
-  contract?"). The gate keeps using the deal's line.
+- **Layers**: always together. A contract's layers are one pricing, with the contract's terms
+  (commission, reinstatements, deviations) entered once in the setup.
+- **Several lines**: a program can have several lines of business; its contracts are priced with all of
+  them (the first actuary can split by line).
 - **Merge** (bundle): the **first actuary** can price several of *their* pricings of the same deal
   together, e.g. a quota share and its Cat XL ("QS + Cat XL (bundle)").
 - **Split**: the first actuary can price a contract in **parts with free names** ("Motor TPL", "Motor
@@ -109,9 +118,18 @@ When assigning, the app ranks the actuaries (a suggestion; the lead decides):
   Experience is about the line and the country, not the contract type.
 - **continuity**: had the same role on this contract last time (1), worked on it before (0.5).
 - **availability**: 1 - (open pricings + half the open reviews) / capacity. Over capacity is flagged.
+  **Capacity** is one number for every actuary, set by the admin under **Rules → Actuary capacity**
+  (default 10): how many open pricings an actuary can carry at once. Example: capacity 10 with 4 pricings
+  and 2 reviews open is (4 + 1) / 10 = 50 % loaded, availability 0.50.
+
+The number next to each name (**match %**) is this score, not the load: the higher, the better the
+fit. The load is in the row's text ("4 pricings + 2 reviews open, capacity 10").
+
+Once assigned, the card shows **Assigned** with the type and both actuaries; **Adjust assignment**
+reopens the choice (changing a person resets their progress and notifies the new one).
 
 Each row shows why, e.g. *"12.5 Aviation pricings in 3 years · 3 for France cedents · was the first
-actuary on this contract last time · 1 pricing + 1 review open, capacity 7"*. The reviewer list never
+actuary on this contract last time · 1 pricing + 1 review open, capacity 10"*. The reviewer list never
 contains the chosen first actuary. The suggested type: new business in-depth, otherwise standard.
 
 ![Assigning with suggestions](../images/pricing/assign.png)
@@ -141,17 +159,18 @@ actuaries and a new due date, and wait in the lead's queue until the lead re-pri
 ## The offer
 
 After the referral the deal is at the **offer** (deal page, **Offer** card). The underwriter may place a
-**quotation** (quoted share per contract), then records the **FOTs** when they arrive (share offered per
-contract, the **offer deadline**). Then: **write** (our written share per contract), **repricing per FOTs**
+**quotation** (quoted share per layer of each contract), then records the **FOTs** when they arrive (share
+offered per layer, the **offer deadline**). Then: **write** (our written share per layer), **repricing per FOTs**
 (chosen pricings go back to pricing with the same actuaries, prioritised against the offer deadline;
 afterwards referral again or straight back to the offer), or **decline**. Once written, the **cedent's
-answer** is recorded: the signed share per contract (**Signed**), or 0% everywhere (**Not taken up**).
-Either way the conditions go to **SAP**: download the export (CSV, one row per contract), upload it, and
-an assistant or the underwriter confirms.
+answer** is recorded: the signed share per layer (**Signed**), or 0% everywhere (**Not taken up**).
+Either way the conditions go to **SAP**: download the export (CSV, one row per layer with its contract's
+SAP number, cedent and program), upload it, and an assistant or the underwriter confirms; contracts without
+a SAP number get it entered there (every contract needs one).
 
 ## Dashboard
 
-**Dashboard → Pricing**: open pricings, pricings past their due date, reviews waiting, the on-time
+**Dashboard → Pricing**: open pricings, pricings past their due date, pricings in review, the on-time
 rate (completed by the pricing due date, last 12 months) and the median time to complete; workload
 per actuary, median time per pricing type (hover for the first-actuary / review split), and pricings
 completed per month, on time and late (with a table view). Underwriters see their country offices.
@@ -169,4 +188,4 @@ weights. Saving recalculates the priority of every open pricing.
 - No figures are recorded yet; pricing results stay in the workbooks.
 - The demo history (source "archive") stands in for pre-app pricings; with real data it would be
   imported once.
-- Capacity is a fixed number per actuary (no vacations or part-time calendar).
+- Capacity is one number for the whole team (no vacations or part-time calendar).

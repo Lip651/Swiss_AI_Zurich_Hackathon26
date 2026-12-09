@@ -57,6 +57,11 @@ export const STATUS_STYLE: Record<DealStatus, [string, string]> = {
   not_taken_up: ['bg-slate-100 text-slate-600 ring-1 ring-slate-300', 'Not taken up'],
 }
 
+/** Sent back by the CUO and not resubmitted yet: shown as its own status, not as a triage case. */
+export const isSentBack = (deal: { status: DealStatus; cuo_decision?: CuoDecision | null }) =>
+  deal.status === 'setup' && deal.cuo_decision === 'sent_back'
+export const SENT_BACK_STYLE = 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+
 export const DECISION_LABEL: Record<CuoDecision, string> = {
   accepted: 'Accepted',
   accepted_with_conditions: 'Accepted with conditions',
@@ -80,9 +85,9 @@ export const FILE_KIND_LABEL: Record<FileKind, string> = {
 }
 
 export const EMPTY_FIELDS: DealFields = {
-  name: '', cedent: '', broker: null, countries: [], underwriting_year: null, inception: null, expiry: null,
-  quote_deadline: null, pricing_due_date: null, multi_year: false, line_of_business: null, business_type: 'treaty', new_business: true,
-  retro: false, submission_text: '', contracts: [],
+  name: '', broker: null, underwriting_year: null, inception: null, expiry: null,
+  quote_deadline: null, pricing_due_date: null, multi_year: false, business_type: 'treaty', new_business: true,
+  retro: false, submission_text: '', programs: [],
 }
 
 export const LINES = [

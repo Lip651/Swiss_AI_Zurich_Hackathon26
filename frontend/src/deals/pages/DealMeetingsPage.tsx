@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, ErrorBox, Loading, PageHeader } from '../../c
 import { AdhocBooker, Countries, Deadline, PersonName, PriorityMeter } from '../components'
 import { useDealViewer } from '../context'
 import { formatMeeting, short, WEEKDAYS } from '../labels'
+import { cedentsLabel } from '../contracts'
 
 /** booking: the CUO's slot column (time + book / move / cancel); otherwise showSlot shows just the time. */
 function AgendaTable({ deals, booking, showSlot }: { deals: Deal[]; booking?: boolean; showSlot?: boolean }) {
@@ -29,7 +30,7 @@ function AgendaTable({ deals, booking, showSlot }: { deals: Deal[]; booking?: bo
             <tr key={d.id} className="cursor-pointer align-top transition hover:bg-accent-soft/40" onClick={() => navigate(`/deals/${d.id}`)}>
               <td className="py-2.5 pr-3 whitespace-nowrap"><PriorityMeter score={d.priority_score} /></td>
               <td className="px-3 py-2.5">
-                <p className="font-medium">{d.cedent} · {d.name}</p>
+                <p className="font-medium">{cedentsLabel(d)} · {d.name}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">#{d.number} · <PersonName email={d.underwriter} /> · <Countries codes={d.countries} /></p>
               </td>
               <td className="px-3 py-2.5 text-xs">{d.triage_reasons.join(' · ') || '–'}</td>

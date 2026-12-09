@@ -1,7 +1,7 @@
 // React Query hooks for the pricing section and the in-app inbox.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from './client'
-import type { Boost, PricingListParams, PricingStep, PricingType, SplitPart } from './types'
+import type { Boost, NotificationPage, PricingListParams, PricingStep, PricingType, SplitPart } from './types'
 
 export const pricingKeys = {
   list: (params: PricingListParams) => ['pricings', params] as const,
@@ -101,7 +101,20 @@ export const useMarkRead = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: { as_user: string; ids?: string[] | null }) => unwrap(api.POST('/api/notifications/read', { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+    // Read at once in the bell (badge and dots), before the server answers.
+    onMutate: ({ as_user, ids }) => {
+      const now = new Date().toISOString()
+      qc.setQueryData<NotificationPage>(pricingKeys.inbox(as_user), (page) => {
+        if (!page) return page
+        const hit = (n: NotificationPage['items'][number]) => !n.read_at && (!ids || ids.includes(n.id))
+        const marked = page.items.filter(hit).length
+        return {
+          items: page.items.map((n) => (hit(n) ? { ...n, read_at: now } : n)),
+          unread: ids ? Math.max(0, page.unread - marked) : 0,
+        }
+      })
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
   })
 }
 

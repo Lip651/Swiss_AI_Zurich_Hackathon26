@@ -5,15 +5,16 @@ import { useBookAdhoc, useDealPeople, useDealReference } from '../api/dealHooks'
 import type { Deal, DealActivity, DealDetail, GateResult, PriorityFactor } from '../api/types'
 import { Button, Card, ErrorBox, Pill } from '../components/ui'
 import { useDealViewer } from './context'
-import { CATEGORY_LABEL, DECISION_LABEL, daysUntil, formatDate, formatMeeting, STATUS_STYLE, toDeskInput } from './labels'
+import { CATEGORY_LABEL, DECISION_LABEL, daysUntil, formatDate, formatMeeting, isSentBack, SENT_BACK_STYLE, STATUS_STYLE, toDeskInput } from './labels'
 
 export function DealStatusPill({ deal }: { deal: Pick<Deal, 'status' | 'cuo_decision' | 'referral_cuo'> }) {
-  const [style, base] = STATUS_STYLE[deal.status]
+  const sentBack = isSentBack(deal)
+  const [style, base] = sentBack ? [SENT_BACK_STYLE, 'Sent back for rework'] : STATUS_STYLE[deal.status]
   const label = deal.status === 'referral' ? `Referral · ${deal.referral_cuo ? 'CUO' : 'underwriter'}` : base
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <Pill className={style}>{label}</Pill>
-      {deal.cuo_decision && deal.status !== 'triage_rejected' && (
+      {deal.cuo_decision && deal.status !== 'triage_rejected' && !sentBack && (
         <span className="text-[11px] text-muted">CUO: {DECISION_LABEL[deal.cuo_decision].toLowerCase()}</span>
       )}
     </span>
@@ -85,7 +86,7 @@ export function GateCard({ result, preview }: { result: GateResult | null | unde
                 <li key={i} className="rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2">
                   <p className="flex flex-wrap items-center gap-x-2 font-medium">
                     {h.label}
-                    <span className="text-[11px] font-normal text-muted">{CATEGORY_LABEL[h.category]}{h.layer ? ` · layer ${h.layer}` : ' · whole deal'}</span>
+                    <span className="text-[11px] font-normal text-muted">{CATEGORY_LABEL[h.category]}{h.contract ? ` · ${h.contract}` : ' · whole deal'}{h.layer ? `, layer ${h.layer}` : ''}</span>
                   </p>
                   <p className="text-xs text-slate-700">{h.detail}</p>
                 </li>

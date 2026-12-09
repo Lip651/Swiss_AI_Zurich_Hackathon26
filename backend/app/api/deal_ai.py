@@ -1,4 +1,4 @@
-"""AI features of the deal module: setup pre-fill, renewal matching, similar deals, triage briefing, Copilot.
+"""AI features of the deal module: setup pre-fill, similar past contracts, similar deals, triage briefing, Copilot.
 
 Registered before app/api/deals.py so paths like /deals/extract never collide with /deals/{deal_id}.
 The AI reads and drafts; people and the fixed rules decide (see app/deals/ai.py).
@@ -13,17 +13,18 @@ from sqlalchemy.orm import Session
 
 from app.api.deals import get_deal, get_person, outs
 from app.db import SessionLocal, get_db
+from app.deals.domain import CountryCode, LineOfBusiness, Structure
 from app.deals import access, ai, knowledge, service
 from app.deals.schemas import (
     BriefingOut,
-    ContractIn,
+    ContractCandidate,
+    ContractOut,
     DealAiRequest,
     DealCopilotEvent,
     DealCopilotRequest,
     DealExtraction,
     DealExtractRequest,
     DealFields,
-    RenewalCandidate,
     SimilarDeal,
 )
 from app.models import Deal
@@ -53,20 +54,26 @@ def extract_submission(body: DealExtractRequest, db: Session = Depends(get_db)) 
     return DealExtraction(extracted=extracted, filled=ai.filled_fields(extracted), notes=notes, model=llm.model_name())
 
 
-@router.get("/renewal-candidates", response_model=list[RenewalCandidate])
-def find_renewal_candidates(
+@router.get("/contract-candidates", response_model=list[ContractCandidate])
+def find_contract_candidates(
     as_user: str = Query(...),
-    cedent: str = Query(..., min_length=2),
-    name: str = Query(..., min_length=2),
+    name: str = Query("", description="The deal name so far"),
+    cedent: str = Query("", description="The cedent of the contract being set up"),
+    structure: Structure | None = Query(None),
+    countries: list[CountryCode] = Query([]),
+    lines: list[LineOfBusiness] = Query([], description="The lines of the contract's program"),
     exclude: uuid.UUID | None = Query(None, description="The deal being set up (never its own match)"),
     db: Session = Depends(get_db),
-) -> list[RenewalCandidate]:
-    """Earlier deals that look like the same programme, driven by cedent + deal name (plus embeddings)."""
+) -> list[ContractCandidate]:
+    """Past contracts like the one being set up (best contract per deal), closest first. Picking one
+    copies its whole deal through /renewal-template."""
     person = get_person(db, as_user)
-    found = knowledge.renewal_candidates(db, person, cedent, name, str(exclude) if exclude else None)
+    found = knowledge.contract_candidates(db, person, name=name, cedent=cedent, structure=structure, countries=countries,
+                                          lines=lines, exclude=str(exclude) if exclude else None)
     rows = outs(db, [d for d, *_ in found])
-    return [RenewalCandidate(deal=row, score=score, name_similarity=by_name, semantic_similarity=sim)
-            for row, (_, score, by_name, sim) in zip(rows, found)]
+    return [ContractCandidate(deal=row, contract=ContractOut.model_validate(c), program=c.program.name, score=score,
+                              matched=matched, same_programme=same, semantic_similarity=sim)
+            for row, (_, c, score, matched, same, sim) in zip(rows, found)]
 
 
 @router.get("/{deal_id}/renewal-template", response_model=DealFields)
@@ -78,12 +85,12 @@ def renewal_template(deal_id: uuid.UUID, as_user: str = Query(...), db: Session 
         return None if d is None else d.replace(year=d.year + 1) if not (d.month == 2 and d.day == 29) else d + timedelta(days=365)
 
     return DealFields(
-        name=old.name, cedent=old.cedent, broker=old.broker, countries=old.countries,
+        name=old.name, broker=old.broker,
         underwriting_year=(old.underwriting_year + 1) if old.underwriting_year else None,
         inception=next_year(old.inception), expiry=next_year(old.expiry), quote_deadline=None,
-        multi_year=old.multi_year, line_of_business=old.line_of_business, business_type=old.business_type,
+        multi_year=old.multi_year, business_type=old.business_type,
         new_business=False, retro=old.retro, submission_text="", renewal_of=old.id,
-        contracts=[ContractIn.model_validate(c, from_attributes=True) for c in old.contracts],
+        programs=service.programs_in(old, keep_ids=False),  # programs, contracts (with their SAP numbers) and layers
     )
 
 

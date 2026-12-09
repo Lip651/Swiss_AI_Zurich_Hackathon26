@@ -1,6 +1,7 @@
 # Dev stack. Source folders are bind-mounted, so code changes hot-reload.
-#   Shared Supabase DB:   make up        (DATABASE_URL from .env)
-#   Local Postgres:       make up-local  (starts the `db` service below)
+#   Local SQL Server 2025:  make up       (starts the `db` service below; the schema is created at startup)
+#   DEV Azure SQL:          make up-azure (DATABASE_SERVER + DATABASE_NAME in .env; corporate network and
+#                                          an Entra identity with access to the DEV database)
 services:
   backend:
     build: ./backend
@@ -8,18 +9,20 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://postgres:postgres@db:5432/reinsurance}
+      DATABASE_URL: mssql+pyodbc://sa:Local_Dev_Pa55word@db:1433/reinsurance?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+      DATABASE_CREATE_SCHEMA: ${DATABASE_CREATE_SCHEMA:-1}
       UVICORN_RELOAD: "1"
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
       - ./contracts:/contracts
+      - ./database:/database
     depends_on:
       db:
         condition: service_healthy
         required: false
-    healthcheck:  # healthy once migrations and the deal data sync are done and the API answers
+    healthcheck:  # healthy once the schema and the deal data sync are done and the API answers
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
       interval: 3s
       timeout: 5s
@@ -41,21 +44,23 @@ services:
         condition: service_healthy  # start once the API answers, so the first page load never hits a dead backend
 
   db:
-    image: pgvector/pgvector:pg16
+    image: mcr.microsoft.com/mssql/server:2025-latest  # VECTOR and JSON like Azure SQL
+    platform: linux/amd64
     profiles: ["local-db"]
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: reinsurance
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: Local_Dev_Pa55word  # local container only
     ports:
-      - "54322:5432"
+      - "14333:1433"
     volumes:
-      - reinsurance_pgdata:/var/lib/postgresql/data  # its own volume: never the IT app's database
+      - reinsurance_mssql:/var/opt/mssql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d reinsurance"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
 volumes:
-  reinsurance_pgdata:
+  reinsurance_mssql:

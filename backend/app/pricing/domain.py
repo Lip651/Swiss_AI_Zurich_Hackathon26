@@ -3,6 +3,7 @@
 Two people, two statuses:
 - first actuary:     not_started -> in_preparation -> handed_over -> done   (roll-forward: in_preparation -> done)
 - reviewing actuary: waiting -> in_review -> done                          (roll-forward: no reviewer)
+  The hand-over puts the review in review straight away: there is no separate "start review".
 The pricing is completed when the first actuary is done (roll-forward), or when BOTH are done, in
 any order. Questions between the two go by email; the app only tracks status.
 """
@@ -18,7 +19,7 @@ Boost = Literal["urgent", "normal", "low"]
 BOOST_DELTA: dict[str, float] = {"urgent": 0.25, "normal": 0.0, "low": -0.15}
 FirstStatus = Literal["not_started", "in_preparation", "handed_over", "done"]
 ReviewStatus = Literal["waiting", "in_review", "done"]
-PricingStep = Literal["start", "hand_over", "done", "start_review", "review_done"]
+PricingStep = Literal["start", "hand_over", "done", "review_done"]
 PricingSource = Literal["live", "demo", "archive"]  # archive: priced before the app (the Excel era)
 
 PRICING_TYPES: tuple[PricingType, ...] = get_args(PricingType)
@@ -46,7 +47,6 @@ STEPS: dict[PricingStep, tuple[str, tuple[str, ...], str]] = {
     "start": ("first", ("not_started",), "in_preparation"),
     "hand_over": ("first", ("in_preparation",), "handed_over"),
     "done": ("first", ("in_preparation", "handed_over"), "done"),
-    "start_review": ("reviewer", ("waiting",), "in_review"),
     "review_done": ("reviewer", ("in_review",), "done"),
 }
 
@@ -63,7 +63,7 @@ def step_allowed(step: str, pricing_type: str | None, first: str, review: str | 
     if step == "done":  # roll-forward: straight from in preparation; reviewed: only after the hand-over
         return first == ("in_preparation" if not reviewed else "handed_over")
     if who == "reviewer":
-        return reviewed and first in ("handed_over", "done")  # the reviewer starts once the pricing is handed over
+        return reviewed and first in ("handed_over", "done")  # the review starts with the hand-over
     return True
 
 

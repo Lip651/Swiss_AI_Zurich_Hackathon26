@@ -68,14 +68,14 @@
         }
       }
     },
-    "/api/deals/renewal-candidates": {
+    "/api/deals/contract-candidates": {
       "get": {
         "tags": [
           "deal ai"
         ],
-        "summary": "Find Renewal Candidates",
-        "description": "Earlier deals that look like the same programme, driven by cedent + deal name (plus embeddings).",
-        "operationId": "find_renewal_candidates",
+        "summary": "Find Contract Candidates",
+        "description": "Past contracts like the one being set up (best contract per deal), closest first. Picking one\ncopies its whole deal through /renewal-template.",
+        "operationId": "find_contract_candidates",
         "parameters": [
           {
             "name": "as_user",
@@ -87,24 +87,131 @@
             }
           },
           {
-            "name": "cedent",
+            "name": "name",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
-              "minLength": 2,
+              "description": "The deal name so far",
+              "default": "",
+              "title": "Name"
+            },
+            "description": "The deal name so far"
+          },
+          {
+            "name": "cedent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The cedent of the contract being set up",
+              "default": "",
               "title": "Cedent"
+            },
+            "description": "The cedent of the contract being set up"
+          },
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "quota_share",
+                    "surplus",
+                    "xl_per_risk",
+                    "xl_cat",
+                    "stop_loss"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Structure"
             }
           },
           {
-            "name": "name",
+            "name": "countries",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "minLength": 2,
-              "title": "Name"
+              "type": "array",
+              "items": {
+                "enum": [
+                  "CH",
+                  "DE",
+                  "FR",
+                  "GB",
+                  "US",
+                  "AT",
+                  "IT",
+                  "ES",
+                  "NL",
+                  "BE",
+                  "LU",
+                  "SE",
+                  "NO",
+                  "DK",
+                  "FI",
+                  "PL",
+                  "IE",
+                  "PT",
+                  "CA",
+                  "MX",
+                  "BR",
+                  "CL",
+                  "JP",
+                  "CN",
+                  "IN",
+                  "AU",
+                  "NZ",
+                  "PH",
+                  "TR",
+                  "ZA",
+                  "RU",
+                  "BY",
+                  "IR",
+                  "KP",
+                  "SY",
+                  "CU",
+                  "VE"
+                ],
+                "type": "string"
+              },
+              "default": [],
+              "title": "Countries"
             }
+          },
+          {
+            "name": "lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "Property",
+                  "Casualty",
+                  "Motor",
+                  "Marine",
+                  "Aviation",
+                  "Engineering",
+                  "Agriculture",
+                  "Credit & Surety",
+                  "Cyber",
+                  "Life & Health",
+                  "Specialty"
+                ],
+                "type": "string"
+              },
+              "description": "The lines of the contract's program",
+              "default": [],
+              "title": "Lines"
+            },
+            "description": "The lines of the contract's program"
           },
           {
             "name": "exclude",
@@ -134,9 +241,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/RenewalCandidate"
+                    "$ref": "#/components/schemas/ContractCandidate"
                   },
-                  "title": "Response Find Renewal Candidates"
+                  "title": "Response Find Contract Candidates"
                 }
               }
             }
@@ -389,27 +496,21 @@
             }
           },
           {
-            "name": "structure",
+            "name": "contract_id",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "quota_share",
-                    "surplus",
-                    "xl_per_risk",
-                    "xl_cat",
-                    "stop_loss"
-                  ],
-                  "type": "string"
+                  "type": "string",
+                  "format": "uuid"
                 },
                 {
                   "type": "null"
                 }
               ],
               "description": "One contract; all when empty",
-              "title": "Structure"
+              "title": "Contract Id"
             },
             "description": "One contract; all when empty"
           }
@@ -707,10 +808,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Search deal name and cedent",
+              "description": "Search deal name, cedents and SAP numbers",
               "title": "Q"
             },
-            "description": "Search deal name and cedent"
+            "description": "Search deal name, cedents and SAP numbers"
           },
           {
             "name": "include_closed",
@@ -1017,7 +1118,7 @@
           "deals"
         ],
         "summary": "Update Deal",
-        "description": "Save the submission setup (contracts are replaced as a whole).",
+        "description": "Save the submission setup: programs, contracts and layers as a whole (rows keep their id).",
         "operationId": "update_deal",
         "parameters": [
           {
@@ -1447,7 +1548,7 @@
           "deals"
         ],
         "summary": "Place Quotation",
-        "description": "Optional, before the FOTs: the quotation (date, quoted share per contract, note). No prices.",
+        "description": "Optional, before the FOTs: the quotation (date, quoted share per layer, note). No prices.",
         "operationId": "place_quotation",
         "parameters": [
           {
@@ -1501,7 +1602,7 @@
           "deals"
         ],
         "summary": "Record Fots",
-        "description": "The firm order terms arrived: share offered per contract and the offer deadline (respond-by).",
+        "description": "The firm order terms arrived: share offered per layer and the offer deadline (respond-by).",
         "operationId": "record_fots",
         "parameters": [
           {
@@ -1609,7 +1710,7 @@
           "deals"
         ],
         "summary": "Write Deal",
-        "description": "We write the deal: our written line per contract. Then we wait for the cedent's answer.",
+        "description": "We write the deal: our written line per layer. Then we wait for the cedent's answer.",
         "operationId": "write_deal",
         "parameters": [
           {
@@ -1663,7 +1764,7 @@
           "deals"
         ],
         "summary": "Cedent Response",
-        "description": "The cedent's answer: the signed share per contract (0% everywhere = not taken up).",
+        "description": "The cedent's answer: the signed share per layer (0% everywhere = not taken up).",
         "operationId": "cedent_response",
         "parameters": [
           {
@@ -1717,7 +1818,7 @@
           "deals"
         ],
         "summary": "Sap Export",
-        "description": "The conditions for SAP, one row per contract (CSV, semicolon-separated).",
+        "description": "The conditions for SAP, one row per layer, with the contract's SAP number (CSV, semicolon-separated).",
         "operationId": "sap_export",
         "parameters": [
           {
@@ -1763,7 +1864,7 @@
           "deals"
         ],
         "summary": "Sap Registered",
-        "description": "Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP.",
+        "description": "Someone (an assistant or the deal's underwriter) confirms the conditions are uploaded to SAP. Every\ncontract needs its SAP number: those still missing are given here.",
         "operationId": "sap_registered",
         "parameters": [
           {
@@ -1782,7 +1883,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DealActor"
+                "$ref": "#/components/schemas/DealSapRegistered"
               }
             }
           }
@@ -3950,17 +4051,11 @@
             "title": "By",
             "description": "Email of the person writing"
           },
-          "structure": {
+          "contract_id": {
             "type": "string",
-            "enum": [
-              "quota_share",
-              "surplus",
-              "xl_per_risk",
-              "xl_cat",
-              "stop_loss"
-            ],
-            "title": "Structure",
-            "description": "The contract: all layers of this structure"
+            "format": "uuid",
+            "title": "Contract Id",
+            "description": "The contract the message is about"
           },
           "body": {
             "type": "string",
@@ -3972,7 +4067,7 @@
         "type": "object",
         "required": [
           "by",
-          "structure",
+          "contract_id",
           "body"
         ],
         "title": "ChatMessageIn"
@@ -3984,16 +4079,10 @@
             "format": "uuid",
             "title": "Id"
           },
-          "structure": {
+          "contract_id": {
             "type": "string",
-            "enum": [
-              "quota_share",
-              "surplus",
-              "xl_per_risk",
-              "xl_cat",
-              "stop_loss"
-            ],
-            "title": "Structure"
+            "format": "uuid",
+            "title": "Contract Id"
           },
           "author": {
             "type": "string",
@@ -4029,7 +4118,7 @@
         "type": "object",
         "required": [
           "id",
-          "structure",
+          "contract_id",
           "author",
           "body",
           "created_at"
@@ -4058,13 +4147,102 @@
         ],
         "title": "ChatTurn"
       },
+      "ContractCandidate": {
+        "properties": {
+          "deal": {
+            "$ref": "#/components/schemas/DealOut"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/ContractOut"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program",
+            "description": "The contract's program name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "0-1: cedent, structure, deal name, lines and countries (plus embeddings)"
+          },
+          "matched": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cedent",
+                "structure",
+                "name",
+                "lines",
+                "countries"
+              ]
+            },
+            "type": "array",
+            "title": "Matched",
+            "description": "What matches the contract being set up"
+          },
+          "same_programme": {
+            "type": "boolean",
+            "title": "Same Programme",
+            "description": "Same cedent and nearly the same deal name: most likely an earlier version of this deal"
+          },
+          "semantic_similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Similarity",
+            "description": "Embedding similarity of 'cedent - deal name', 0-1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deal",
+          "contract",
+          "program",
+          "score",
+          "matched",
+          "same_programme",
+          "semantic_similarity"
+        ],
+        "title": "ContractCandidate",
+        "description": "A past contract like the one being set up. Picking it copies its whole deal (renewal template)."
+      },
       "ContractIn": {
         "properties": {
-          "layer": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Layer",
-            "default": 1
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "An existing contract (kept, with its pricings and chat); empty = new"
+          },
+          "cedent": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Cedent"
+          },
+          "sap_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sap Number",
+            "description": "SAP contract number: known for renewals, required to register in SAP"
           },
           "structure": {
             "type": "string",
@@ -4076,25 +4254,6 @@
               "stop_loss"
             ],
             "title": "Structure"
-          },
-          "limit_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Limit Amount",
-            "description": "Limit (100%), in the contract currency"
-          },
-          "retention_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Retention Amount",
-            "description": "Retention / attachment point (100%)",
-            "default": 0
-          },
-          "premium_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Premium Amount",
-            "description": "Estimated premium income (EPI, 100%)"
           },
           "currency": {
             "type": "string",
@@ -4108,12 +4267,53 @@
             "title": "Currency",
             "default": "EUR"
           },
-          "share_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Share Pct",
-            "description": "Our share in %"
+          "countries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "CH",
+                "DE",
+                "FR",
+                "GB",
+                "US",
+                "AT",
+                "IT",
+                "ES",
+                "NL",
+                "BE",
+                "LU",
+                "SE",
+                "NO",
+                "DK",
+                "FI",
+                "PL",
+                "IE",
+                "PT",
+                "CA",
+                "MX",
+                "BR",
+                "CL",
+                "JP",
+                "CN",
+                "IN",
+                "AU",
+                "NZ",
+                "PH",
+                "TR",
+                "ZA",
+                "RU",
+                "BY",
+                "IR",
+                "KP",
+                "SY",
+                "CU",
+                "VE"
+              ]
+            },
+            "type": "array",
+            "title": "Countries",
+            "description": "Countries the contract is exposed to (usually the underwriter's)",
+            "default": []
           },
           "commission_pct": {
             "anyOf": [
@@ -4158,45 +4358,47 @@
             "title": "Deviations",
             "description": "Deviations from the underwriting guidelines (free text)"
           },
-          "lines": {
+          "layers": {
             "items": {
-              "type": "string",
-              "enum": [
-                "Property",
-                "Casualty",
-                "Motor",
-                "Marine",
-                "Aviation",
-                "Engineering",
-                "Agriculture",
-                "Credit & Surety",
-                "Cyber",
-                "Life & Health",
-                "Specialty"
-              ]
+              "$ref": "#/components/schemas/LayerIn"
             },
             "type": "array",
-            "title": "Lines",
-            "description": "Lines this contract covers (a multi-line contract lists several); empty = the deal's line",
+            "title": "Layers",
             "default": []
           }
         },
         "type": "object",
         "required": [
-          "structure",
-          "limit_amount",
-          "premium_amount",
-          "share_pct"
+          "cedent",
+          "structure"
         ],
-        "title": "ContractIn"
+        "title": "ContractIn",
+        "description": "A reinsurance contract: one cedent, one structure, one or more layers."
       },
       "ContractOut": {
         "properties": {
-          "layer": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Layer",
-            "default": 1
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "cedent": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Cedent"
+          },
+          "sap_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sap Number",
+            "description": "SAP contract number: known for renewals, required to register in SAP"
           },
           "structure": {
             "type": "string",
@@ -4208,25 +4410,6 @@
               "stop_loss"
             ],
             "title": "Structure"
-          },
-          "limit_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Limit Amount",
-            "description": "Limit (100%), in the contract currency"
-          },
-          "retention_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Retention Amount",
-            "description": "Retention / attachment point (100%)",
-            "default": 0
-          },
-          "premium_amount": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Premium Amount",
-            "description": "Estimated premium income (EPI, 100%)"
           },
           "currency": {
             "type": "string",
@@ -4240,12 +4423,53 @@
             "title": "Currency",
             "default": "EUR"
           },
-          "share_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Share Pct",
-            "description": "Our share in %"
+          "countries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "CH",
+                "DE",
+                "FR",
+                "GB",
+                "US",
+                "AT",
+                "IT",
+                "ES",
+                "NL",
+                "BE",
+                "LU",
+                "SE",
+                "NO",
+                "DK",
+                "FI",
+                "PL",
+                "IE",
+                "PT",
+                "CA",
+                "MX",
+                "BR",
+                "CL",
+                "JP",
+                "CN",
+                "IN",
+                "AU",
+                "NZ",
+                "PH",
+                "TR",
+                "ZA",
+                "RU",
+                "BY",
+                "IR",
+                "KP",
+                "SY",
+                "CU",
+                "VE"
+              ]
+            },
+            "type": "array",
+            "title": "Countries",
+            "description": "Countries the contract is exposed to (usually the underwriter's)",
+            "default": []
           },
           "commission_pct": {
             "anyOf": [
@@ -4290,6 +4514,18 @@
             "title": "Deviations",
             "description": "Deviations from the underwriting guidelines (free text)"
           },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/LayerOut"
+            },
+            "type": "array",
+            "title": "Layers"
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
           "lines": {
             "items": {
               "type": "string",
@@ -4309,13 +4545,7 @@
             },
             "type": "array",
             "title": "Lines",
-            "description": "Lines this contract covers (a multi-line contract lists several); empty = the deal's line",
-            "default": []
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
+            "description": "The program's lines"
           },
           "limit_share_eur": {
             "type": "number",
@@ -4324,69 +4554,18 @@
           "premium_share_eur": {
             "type": "number",
             "title": "Premium Share Eur"
-          },
-          "quoted_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Quoted Share",
-            "description": "Offer: our quoted share (%)"
-          },
-          "fot_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fot Share",
-            "description": "Offer: the share offered to us in the FOTs (%)"
-          },
-          "written_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Written Share",
-            "description": "Our written line (%)"
-          },
-          "signed_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Signed Share",
-            "description": "The signed line (%); 0 = not taken up"
           }
         },
         "type": "object",
         "required": [
-          "structure",
-          "limit_amount",
-          "premium_amount",
-          "share_pct",
           "id",
+          "cedent",
+          "structure",
+          "layers",
+          "program_id",
+          "lines",
           "limit_share_eur",
-          "premium_share_eur",
-          "quoted_share",
-          "fot_share",
-          "written_share",
-          "signed_share"
+          "premium_share_eur"
         ],
         "title": "ContractOut"
       },
@@ -4726,12 +4905,7 @@
             "type": "string",
             "minLength": 1,
             "title": "Name",
-            "description": "Programme / treaty name, e.g. 'Property Cat XL'"
-          },
-          "cedent": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Cedent"
+            "description": "Deal name, e.g. 'Property Cat XL'"
           },
           "broker": {
             "anyOf": [
@@ -4744,53 +4918,6 @@
             ],
             "title": "Broker",
             "description": "Empty: direct business"
-          },
-          "countries": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "CH",
-                "DE",
-                "FR",
-                "GB",
-                "US",
-                "AT",
-                "IT",
-                "ES",
-                "NL",
-                "BE",
-                "LU",
-                "SE",
-                "NO",
-                "DK",
-                "FI",
-                "PL",
-                "IE",
-                "PT",
-                "CA",
-                "MX",
-                "BR",
-                "CL",
-                "JP",
-                "CN",
-                "IN",
-                "AU",
-                "NZ",
-                "PH",
-                "TR",
-                "ZA",
-                "RU",
-                "BY",
-                "IR",
-                "KP",
-                "SY",
-                "CU",
-                "VE"
-              ]
-            },
-            "type": "array",
-            "title": "Countries",
-            "default": []
           },
           "underwriting_year": {
             "anyOf": [
@@ -4860,30 +4987,6 @@
             "title": "Multi Year",
             "default": false
           },
-          "line_of_business": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "Property",
-                  "Casualty",
-                  "Motor",
-                  "Marine",
-                  "Aviation",
-                  "Engineering",
-                  "Agriculture",
-                  "Credit & Surety",
-                  "Cyber",
-                  "Life & Health",
-                  "Specialty"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Line Of Business"
-          },
           "business_type": {
             "type": "string",
             "enum": [
@@ -4924,12 +5027,12 @@
             "title": "Renewal Of",
             "description": "The earlier deal this one renews (set when copying from it)"
           },
-          "contracts": {
+          "programs": {
             "items": {
-              "$ref": "#/components/schemas/ContractIn"
+              "$ref": "#/components/schemas/ProgramIn"
             },
             "type": "array",
-            "title": "Contracts",
+            "title": "Programs",
             "default": []
           },
           "by": {
@@ -4953,7 +5056,6 @@
         "type": "object",
         "required": [
           "name",
-          "cedent",
           "by"
         ],
         "title": "DealCreate"
@@ -5046,7 +5148,16 @@
           },
           "cedent": {
             "type": "string",
-            "title": "Cedent"
+            "title": "Cedent",
+            "description": "The first contract's cedent"
+          },
+          "cedents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cedents",
+            "description": "Every contract's cedent"
           },
           "broker": {
             "anyOf": [
@@ -5103,7 +5214,37 @@
               ]
             },
             "type": "array",
-            "title": "Countries"
+            "title": "Countries",
+            "description": "Every contract's countries"
+          },
+          "lines": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Property",
+                "Casualty",
+                "Motor",
+                "Marine",
+                "Aviation",
+                "Engineering",
+                "Agriculture",
+                "Credit & Surety",
+                "Cyber",
+                "Life & Health",
+                "Specialty"
+              ]
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Every program's lines of business"
+          },
+          "sap_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sap Numbers",
+            "description": "The contracts' SAP numbers"
           },
           "underwriting_year": {
             "anyOf": [
@@ -5298,6 +5439,22 @@
             "type": "integer",
             "title": "Contract Count"
           },
+          "program_count": {
+            "type": "integer",
+            "title": "Program Count"
+          },
+          "pricings_done": {
+            "type": "integer",
+            "title": "Pricings Done",
+            "description": "Completed pricings of the deal (all rounds)",
+            "default": 0
+          },
+          "pricings_total": {
+            "type": "integer",
+            "title": "Pricings Total",
+            "description": "All pricings of the deal; 0 before Ready for pricing",
+            "default": 0
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5363,12 +5520,12 @@
             "type": "string",
             "title": "Submission Text"
           },
-          "contracts": {
+          "programs": {
             "items": {
-              "$ref": "#/components/schemas/ContractOut"
+              "$ref": "#/components/schemas/ProgramOut"
             },
             "type": "array",
-            "title": "Contracts"
+            "title": "Programs"
           },
           "files": {
             "items": {
@@ -5770,8 +5927,11 @@
           "source",
           "name",
           "cedent",
+          "cedents",
           "broker",
           "countries",
+          "lines",
+          "sap_numbers",
           "underwriting_year",
           "inception",
           "expiry",
@@ -5789,12 +5949,13 @@
           "premium_share_eur",
           "limit_share_eur",
           "contract_count",
+          "program_count",
           "created_at",
           "updated_at",
           "multi_year",
           "retro",
           "submission_text",
-          "contracts",
+          "programs",
           "files",
           "gate_result",
           "gate_preview",
@@ -5896,12 +6057,7 @@
             "type": "string",
             "minLength": 1,
             "title": "Name",
-            "description": "Programme / treaty name, e.g. 'Property Cat XL'"
-          },
-          "cedent": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Cedent"
+            "description": "Deal name, e.g. 'Property Cat XL'"
           },
           "broker": {
             "anyOf": [
@@ -5914,53 +6070,6 @@
             ],
             "title": "Broker",
             "description": "Empty: direct business"
-          },
-          "countries": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "CH",
-                "DE",
-                "FR",
-                "GB",
-                "US",
-                "AT",
-                "IT",
-                "ES",
-                "NL",
-                "BE",
-                "LU",
-                "SE",
-                "NO",
-                "DK",
-                "FI",
-                "PL",
-                "IE",
-                "PT",
-                "CA",
-                "MX",
-                "BR",
-                "CL",
-                "JP",
-                "CN",
-                "IN",
-                "AU",
-                "NZ",
-                "PH",
-                "TR",
-                "ZA",
-                "RU",
-                "BY",
-                "IR",
-                "KP",
-                "SY",
-                "CU",
-                "VE"
-              ]
-            },
-            "type": "array",
-            "title": "Countries",
-            "default": []
           },
           "underwriting_year": {
             "anyOf": [
@@ -6030,30 +6139,6 @@
             "title": "Multi Year",
             "default": false
           },
-          "line_of_business": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "Property",
-                  "Casualty",
-                  "Motor",
-                  "Marine",
-                  "Aviation",
-                  "Engineering",
-                  "Agriculture",
-                  "Credit & Surety",
-                  "Cyber",
-                  "Life & Health",
-                  "Specialty"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Line Of Business"
-          },
           "business_type": {
             "type": "string",
             "enum": [
@@ -6094,22 +6179,21 @@
             "title": "Renewal Of",
             "description": "The earlier deal this one renews (set when copying from it)"
           },
-          "contracts": {
+          "programs": {
             "items": {
-              "$ref": "#/components/schemas/ContractIn"
+              "$ref": "#/components/schemas/ProgramIn"
             },
             "type": "array",
-            "title": "Contracts",
+            "title": "Programs",
             "default": []
           }
         },
         "type": "object",
         "required": [
-          "name",
-          "cedent"
+          "name"
         ],
         "title": "DealFields",
-        "description": "The submission setup. Only name and cedent are needed to save; submitting to the gate checks the rest."
+        "description": "The submission setup. Only the name is needed to save; submitting to the gate checks the rest."
       },
       "DealFileOut": {
         "properties": {
@@ -6223,7 +6307,7 @@
             },
             "type": "array",
             "title": "Shares",
-            "description": "Share offered to us per contract",
+            "description": "Share offered to us per layer",
             "default": []
           },
           "offer_deadline": {
@@ -6420,7 +6504,16 @@
           },
           "cedent": {
             "type": "string",
-            "title": "Cedent"
+            "title": "Cedent",
+            "description": "The first contract's cedent"
+          },
+          "cedents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cedents",
+            "description": "Every contract's cedent"
           },
           "broker": {
             "anyOf": [
@@ -6477,7 +6570,37 @@
               ]
             },
             "type": "array",
-            "title": "Countries"
+            "title": "Countries",
+            "description": "Every contract's countries"
+          },
+          "lines": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Property",
+                "Casualty",
+                "Motor",
+                "Marine",
+                "Aviation",
+                "Engineering",
+                "Agriculture",
+                "Credit & Surety",
+                "Cyber",
+                "Life & Health",
+                "Specialty"
+              ]
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Every program's lines of business"
+          },
+          "sap_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sap Numbers",
+            "description": "The contracts' SAP numbers"
           },
           "underwriting_year": {
             "anyOf": [
@@ -6672,6 +6795,22 @@
             "type": "integer",
             "title": "Contract Count"
           },
+          "program_count": {
+            "type": "integer",
+            "title": "Program Count"
+          },
+          "pricings_done": {
+            "type": "integer",
+            "title": "Pricings Done",
+            "description": "Completed pricings of the deal (all rounds)",
+            "default": 0
+          },
+          "pricings_total": {
+            "type": "integer",
+            "title": "Pricings Total",
+            "description": "All pricings of the deal; 0 before Ready for pricing",
+            "default": 0
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -6733,8 +6872,11 @@
           "source",
           "name",
           "cedent",
+          "cedents",
           "broker",
           "countries",
+          "lines",
+          "sap_numbers",
           "underwriting_year",
           "inception",
           "expiry",
@@ -6752,6 +6894,7 @@
           "premium_share_eur",
           "limit_share_eur",
           "contract_count",
+          "program_count",
           "created_at",
           "updated_at"
         ],
@@ -6850,10 +6993,6 @@
             "title": "Is Pricing Lead",
             "description": "Actuaries: currently the pricing lead"
           },
-          "capacity": {
-            "type": "integer",
-            "title": "Capacity"
-          },
           "meeting_weekday": {
             "anyOf": [
               {
@@ -6886,7 +7025,6 @@
           "role",
           "countries",
           "is_pricing_lead",
-          "capacity",
           "meeting_weekday",
           "meeting_time"
         ],
@@ -6904,7 +7042,7 @@
             },
             "type": "array",
             "title": "Shares",
-            "description": "Quoted share per contract",
+            "description": "Quoted share per layer",
             "default": []
           },
           "note": {
@@ -7079,7 +7217,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Shares",
-            "description": "Signed share per contract (every contract); 0 everywhere = not taken up"
+            "description": "Signed share per layer (every layer); 0 everywhere = not taken up"
           }
         },
         "type": "object",
@@ -7172,7 +7310,8 @@
               "assign_line_weight": 0.3,
               "assign_country_weight": 0.25,
               "assign_continuity_weight": 0.2,
-              "assign_availability_weight": 0.25
+              "assign_availability_weight": 0.25,
+              "actuary_capacity": 10
             }
           },
           "fx_to_eur": {
@@ -7263,18 +7402,35 @@
         ],
         "title": "DealRulesUpdate"
       },
+      "DealSapRegistered": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "sap_numbers": {
+            "items": {
+              "$ref": "#/components/schemas/SapNumberEntry"
+            },
+            "type": "array",
+            "title": "Sap Numbers",
+            "description": "SAP numbers of contracts that have none yet (every contract needs one)",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "by"
+        ],
+        "title": "DealSapRegistered"
+      },
       "DealUpdate": {
         "properties": {
           "name": {
             "type": "string",
             "minLength": 1,
             "title": "Name",
-            "description": "Programme / treaty name, e.g. 'Property Cat XL'"
-          },
-          "cedent": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Cedent"
+            "description": "Deal name, e.g. 'Property Cat XL'"
           },
           "broker": {
             "anyOf": [
@@ -7287,53 +7443,6 @@
             ],
             "title": "Broker",
             "description": "Empty: direct business"
-          },
-          "countries": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "CH",
-                "DE",
-                "FR",
-                "GB",
-                "US",
-                "AT",
-                "IT",
-                "ES",
-                "NL",
-                "BE",
-                "LU",
-                "SE",
-                "NO",
-                "DK",
-                "FI",
-                "PL",
-                "IE",
-                "PT",
-                "CA",
-                "MX",
-                "BR",
-                "CL",
-                "JP",
-                "CN",
-                "IN",
-                "AU",
-                "NZ",
-                "PH",
-                "TR",
-                "ZA",
-                "RU",
-                "BY",
-                "IR",
-                "KP",
-                "SY",
-                "CU",
-                "VE"
-              ]
-            },
-            "type": "array",
-            "title": "Countries",
-            "default": []
           },
           "underwriting_year": {
             "anyOf": [
@@ -7403,30 +7512,6 @@
             "title": "Multi Year",
             "default": false
           },
-          "line_of_business": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "Property",
-                  "Casualty",
-                  "Motor",
-                  "Marine",
-                  "Aviation",
-                  "Engineering",
-                  "Agriculture",
-                  "Credit & Surety",
-                  "Cyber",
-                  "Life & Health",
-                  "Specialty"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Line Of Business"
-          },
           "business_type": {
             "type": "string",
             "enum": [
@@ -7467,12 +7552,12 @@
             "title": "Renewal Of",
             "description": "The earlier deal this one renews (set when copying from it)"
           },
-          "contracts": {
+          "programs": {
             "items": {
-              "$ref": "#/components/schemas/ContractIn"
+              "$ref": "#/components/schemas/ProgramIn"
             },
             "type": "array",
-            "title": "Contracts",
+            "title": "Programs",
             "default": []
           },
           "by": {
@@ -7483,7 +7568,6 @@
         "type": "object",
         "required": [
           "name",
-          "cedent",
           "by"
         ],
         "title": "DealUpdate"
@@ -7501,7 +7585,7 @@
             "type": "array",
             "minItems": 1,
             "title": "Shares",
-            "description": "Our written line per contract (every contract)"
+            "description": "Our written line per layer (every layer)"
           },
           "note": {
             "anyOf": [
@@ -7753,7 +7837,7 @@
           "deviations"
         ],
         "title": "ExtractedContract",
-        "description": "One contract as read from the submission. Every field may be null when the text doesn't say."
+        "description": "One layer (or section) of a contract as read from the submission: the setup groups layers of the same\nstructure into one contract. Every field may be null when the text doesn't say."
       },
       "ExtractedDeal": {
         "properties": {
@@ -8033,7 +8117,19 @@
               }
             ],
             "title": "Layer",
-            "description": "Contract layer that fired it (None: the deal as a whole)"
+            "description": "Layer that fired it (None: the contract or the deal as a whole)"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract",
+            "description": "The contract that fired it, e.g. 'Alpenland Versicherung \u00b7 Cat XL' (None: the deal as a whole)"
           }
         },
         "type": "object",
@@ -8548,6 +8644,173 @@
           "deals_embedded"
         ],
         "title": "KnowledgeSyncOut"
+      },
+      "LayerIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "An existing layer (kept, with its offer shares); empty = new"
+          },
+          "layer": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Layer",
+            "default": 1
+          },
+          "limit_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Limit Amount",
+            "description": "Limit (100%), in the contract currency"
+          },
+          "retention_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Retention Amount",
+            "description": "Retention / attachment point (100%)",
+            "default": 0
+          },
+          "premium_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Premium Amount",
+            "description": "Estimated premium income (EPI, 100%)"
+          },
+          "share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Share Pct",
+            "description": "Our share in %"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit_amount",
+          "premium_amount",
+          "share_pct"
+        ],
+        "title": "LayerIn"
+      },
+      "LayerOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "layer": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Layer",
+            "default": 1
+          },
+          "limit_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Limit Amount",
+            "description": "Limit (100%), in the contract currency"
+          },
+          "retention_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Retention Amount",
+            "description": "Retention / attachment point (100%)",
+            "default": 0
+          },
+          "premium_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Premium Amount",
+            "description": "Estimated premium income (EPI, 100%)"
+          },
+          "share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Share Pct",
+            "description": "Our share in %"
+          },
+          "limit_share_eur": {
+            "type": "number",
+            "title": "Limit Share Eur"
+          },
+          "premium_share_eur": {
+            "type": "number",
+            "title": "Premium Share Eur"
+          },
+          "quoted_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Share",
+            "description": "Offer: our quoted share (%)"
+          },
+          "fot_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fot Share",
+            "description": "Offer: the share offered to us in the FOTs (%)"
+          },
+          "written_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written Share",
+            "description": "Our written line (%)"
+          },
+          "signed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Share",
+            "description": "The signed line (%); 0 = not taken up"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "limit_amount",
+          "premium_amount",
+          "share_pct",
+          "limit_share_eur",
+          "premium_share_eur",
+          "quoted_share",
+          "fot_share",
+          "written_share",
+          "signed_share"
+        ],
+        "title": "LayerOut"
       },
       "MeetingSlotUpdate": {
         "properties": {
@@ -9612,7 +9875,7 @@
             },
             "type": "array",
             "title": "Scope",
-            "description": "The layers this pricing covers (empty for archive rows)",
+            "description": "The contracts this pricing covers (empty for archive rows)",
             "default": []
           },
           "scope_label": {
@@ -10103,10 +10366,10 @@
             "title": "Overdue",
             "description": "Open and past the pricing due date"
           },
-          "reviews_waiting": {
+          "in_review": {
             "type": "integer",
-            "title": "Reviews Waiting",
-            "description": "Handed over, review not started"
+            "title": "In Review",
+            "description": "Handed over to the reviewer, review not done yet"
           },
           "completed_12m": {
             "type": "integer",
@@ -10176,7 +10439,7 @@
           "to_assign",
           "in_progress",
           "overdue",
-          "reviews_waiting",
+          "in_review",
           "completed_12m",
           "on_time_rate",
           "on_time",
@@ -10505,7 +10768,7 @@
             },
             "type": "array",
             "title": "Scope",
-            "description": "The layers this pricing covers (empty for archive rows)",
+            "description": "The contracts this pricing covers (empty for archive rows)",
             "default": []
           },
           "scope_label": {
@@ -10941,6 +11204,14 @@
             "title": "Assign Availability Weight",
             "description": "Open workload against capacity",
             "default": 0.25
+          },
+          "actuary_capacity": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Actuary Capacity",
+            "description": "Open pricings every actuary can carry (open reviews count half)",
+            "default": 10
           }
         },
         "type": "object",
@@ -10983,7 +11254,6 @@
               "start",
               "hand_over",
               "done",
-              "start_review",
               "review_done"
             ],
             "title": "Step"
@@ -11135,6 +11405,116 @@
         "type": "object",
         "title": "PriorityRules",
         "description": "Weights of the 0-1 priority that orders the CUO's queue. Weights are normalised to sum to 1."
+      },
+      "ProgramIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "An existing program; empty = new"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name",
+            "description": "e.g. 'Property', 'Motor'"
+          },
+          "lines": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Property",
+                "Casualty",
+                "Motor",
+                "Marine",
+                "Aviation",
+                "Engineering",
+                "Agriculture",
+                "Credit & Surety",
+                "Cyber",
+                "Life & Health",
+                "Specialty"
+              ]
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "The program's lines of business (one or more)",
+            "default": []
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/ContractIn"
+            },
+            "type": "array",
+            "title": "Contracts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProgramIn",
+        "description": "Contracts with a common exposure; one or more lines of business."
+      },
+      "ProgramOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name",
+            "description": "e.g. 'Property', 'Motor'"
+          },
+          "lines": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Property",
+                "Casualty",
+                "Motor",
+                "Marine",
+                "Aviation",
+                "Engineering",
+                "Agriculture",
+                "Credit & Surety",
+                "Cyber",
+                "Life & Health",
+                "Specialty"
+              ]
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "The program's lines of business (one or more)",
+            "default": []
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/ContractOut"
+            },
+            "type": "array",
+            "title": "Contracts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "contracts"
+        ],
+        "title": "ProgramOut"
       },
       "ReferralHit": {
         "properties": {
@@ -11295,42 +11675,26 @@
         "title": "ReferralRules",
         "description": "Placeholders until the real CUO referral requirements are known. Any hit means a CUO referral."
       },
-      "RenewalCandidate": {
+      "SapNumberEntry": {
         "properties": {
-          "deal": {
-            "$ref": "#/components/schemas/DealOut"
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contract Id"
           },
-          "score": {
-            "type": "number",
-            "title": "Score",
-            "description": "0-1, mostly cedent + deal name similarity"
-          },
-          "name_similarity": {
-            "type": "number",
-            "title": "Name Similarity",
-            "description": "Cedent + deal name text similarity, 0-1"
-          },
-          "semantic_similarity": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Semantic Similarity",
-            "description": "Embedding similarity of 'cedent - deal name', 0-1"
+          "sap_number": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Sap Number"
           }
         },
         "type": "object",
         "required": [
-          "deal",
-          "score",
-          "name_similarity",
-          "semantic_similarity"
+          "contract_id",
+          "sap_number"
         ],
-        "title": "RenewalCandidate"
+        "title": "SapNumberEntry"
       },
       "ScopeItem": {
         "properties": {
@@ -11339,9 +11703,14 @@
             "format": "uuid",
             "title": "Contract Id"
           },
-          "layer": {
-            "type": "integer",
-            "title": "Layer"
+          "cedent": {
+            "type": "string",
+            "title": "Cedent"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program",
+            "description": "The program the contract belongs to"
           },
           "structure": {
             "type": "string",
@@ -11353,6 +11722,18 @@
               "stop_loss"
             ],
             "title": "Structure"
+          },
+          "layer": {
+            "type": "integer",
+            "title": "Layer",
+            "description": "The lowest layer"
+          },
+          "layers": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Layers"
           },
           "lines": {
             "items": {
@@ -11372,25 +11753,29 @@
               ]
             },
             "type": "array",
-            "title": "Lines"
+            "title": "Lines",
+            "description": "The program's lines"
           }
         },
         "type": "object",
         "required": [
           "contract_id",
-          "layer",
+          "cedent",
+          "program",
           "structure",
+          "layer",
+          "layers",
           "lines"
         ],
         "title": "ScopeItem",
-        "description": "One layer a pricing covers (a contract is all the layers of a structure)."
+        "description": "One contract a pricing covers (all its layers)."
       },
       "ShareEntry": {
         "properties": {
-          "contract_id": {
+          "layer_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Contract Id"
+            "title": "Layer Id"
           },
           "share": {
             "type": "number",
@@ -11402,7 +11787,7 @@
         },
         "type": "object",
         "required": [
-          "contract_id",
+          "layer_id",
           "share"
         ],
         "title": "ShareEntry"

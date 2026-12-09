@@ -15,11 +15,11 @@ export default function NewDealPage() {
   const underwriters = people?.filter((p) => p.role === 'underwriter') ?? []
 
   return (
-    <div className="flex max-w-5xl flex-col gap-5">
+    <div className="flex max-w-7xl flex-col gap-5">
       <PageHeader title="New deal"
-        subtitle="Enter what you have: only the deal name and cedent are needed to save. The underwriter reviews the setup and submits it to the gate." />
+        subtitle="Enter what you have: only the deal name is needed to save. On the right: the closest contracts we already have, to start from one. The underwriter reviews the setup and submits it to the gate." />
       <ErrorBox error={create.error} />
-      <SetupForm initial={{ ...EMPTY_FIELDS, underwriting_year: new Date().getFullYear() + 1 }} saving={create.isPending} saveLabel="Create deal"
+      <SetupForm side defaultCountries={underwriters.find((u) => u.email === underwriter)?.countries ?? []} initial={{ ...EMPTY_FIELDS, underwriting_year: new Date().getFullYear() + 1 }} saving={create.isPending} saveLabel="Create deal"
         onSave={(fields) => person && create.mutate(
           { ...fields, by: person.email, underwriter: underwriter || null },
           { onSuccess: (deal) => navigate(`/deals/${deal.id}`) },

@@ -23,12 +23,15 @@ class ORM(BaseModel):
 
 
 class ScopeItem(ORM):
-    """One layer a pricing covers (a contract is all the layers of a structure)."""
+    """One contract a pricing covers (all its layers)."""
 
     contract_id: uuid.UUID
-    layer: int
+    cedent: str
+    program: str = Field(description="The program the contract belongs to")
     structure: Structure
-    lines: list[LineOfBusiness]
+    layer: int = Field(description="The lowest layer")
+    layers: list[int]
+    lines: list[LineOfBusiness] = Field(description="The program's lines")
 
 
 class PricingOut(ORM):
@@ -49,7 +52,7 @@ class PricingOut(ORM):
     round: int = Field(description="Pricing round: 2+ after a repricing asked at referral")
     boost: Boost | None = Field(description="The lead's boost for a repricing")
     repricing_reason: str | None
-    scope: list[ScopeItem] = Field([], description="The layers this pricing covers (empty for archive rows)")
+    scope: list[ScopeItem] = Field([], description="The contracts this pricing covers (empty for archive rows)")
     scope_label: str = Field("", description="e.g. 'Cat XL · layers 1-3', 'QS + Cat XL (bundle)', 'Motor TPL (part of Risk XL · layers 1-2)'")
     underwriting_year: int | None
     new_business: bool
@@ -258,7 +261,7 @@ class PricingInsights(BaseModel):
     to_assign: int
     in_progress: int
     overdue: int = Field(description="Open and past the pricing due date")
-    reviews_waiting: int = Field(description="Handed over, review not started")
+    in_review: int = Field(description="Handed over to the reviewer, review not done yet")
     completed_12m: int
     on_time_rate: float | None = Field(description="Completed on or before the pricing due date (last 12 months)")
     on_time: int

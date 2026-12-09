@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, History, Send, UserCheck } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CheckCircle2, History, Pencil, Send, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAssignPricing, usePricing, usePricingStep, useSetPricingDueDate, useSuggestions } from '../../api/pricingHooks'
@@ -11,16 +11,15 @@ import { CandidateList, PreviousLink } from '../pricing/assist'
 import RepricingCard from '../pricing/RepricingCard'
 import ScopeCard from '../pricing/ScopeCard'
 import ContractChatCard from '../ContractChat'
-import { contractGroups, layersLabel } from '../contracts'
+import { contractLabel, scopeRefs } from '../contracts'
 import { ActuaryLanes, PricingStatusPill } from '../pricing/components'
 
 const TYPES: PricingType[] = ['roll_forward', 'standard', 'in_depth', 'summer_study']
 
 const STEP_BUTTON: Record<PricingStep, { label: string; hint: string }> = {
   start: { label: 'Start pricing', hint: 'Marks you as "in preparation".' },
-  hand_over: { label: 'Hand over to the reviewer', hint: 'The reviewing actuary is notified.' },
+  hand_over: { label: 'Hand over to the reviewer', hint: 'The pricing goes in review; the reviewing actuary is notified.' },
   done: { label: 'Mark done', hint: 'For a reviewed pricing: you agree with the final pricing. It completes when both of you are done.' },
-  start_review: { label: 'Start review', hint: 'Marks the review as "in review".' },
   review_done: { label: 'Mark review done', hint: 'You agree with the pricing. It completes when both of you are done.' },
 }
 
@@ -37,9 +36,29 @@ function AssignCard({ p }: { p: PricingDetail }) {
   const reviewerPick = reviewer && reviewer !== firstPick ? reviewer : reviewers[0]?.email ?? ''
   const reviewed = type !== 'roll_forward'
   const valid = !!firstPick && (!reviewed || (!!reviewerPick && reviewerPick !== firstPick))
+  const [adjusting, setAdjusting] = useState(false)
   if (!person) return null
+  if (p.first_actuary && !adjusting) {
+    return (
+      <Card title="Assignment" icon={<UserCheck size={15} />}>
+        <div className="flex flex-col gap-3 text-sm">
+          <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 font-medium text-emerald-800">
+            <CheckCircle2 size={16} />Assigned
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt className="text-muted">Pricing type</dt><dd>{p.pricing_type ? PRICING_TYPE_LABEL[p.pricing_type] : '–'}</dd>
+            <dt className="text-muted">First actuary</dt><dd><PersonName email={p.first_actuary} you={person.email} /></dd>
+            {p.reviewer && <><dt className="text-muted">Reviewing actuary</dt><dd><PersonName email={p.reviewer} you={person.email} /></dd></>}
+          </dl>
+          <Button variant="secondary" className="self-start" icon={<Pencil size={14} />} onClick={() => setAdjusting(true)}>
+            Adjust assignment
+          </Button>
+        </div>
+      </Card>
+    )
+  }
   return (
-    <Card title={p.first_actuary ? 'Reassign' : 'Assign'} icon={<UserCheck size={15} />}>
+    <Card title={p.first_actuary ? 'Adjust assignment' : 'Assign'} icon={<UserCheck size={15} />}>
       <div className="flex flex-col gap-4 text-sm">
         <label className="flex flex-col gap-1">
           <span className="font-medium">Pricing type</span>
@@ -63,10 +82,14 @@ function AssignCard({ p }: { p: PricingDetail }) {
           Suggestions only: you decide.{p.first_actuary && ' Changing a person resets their progress; new people are notified.'}
         </p>
         <ErrorBox error={assign.error} />
-        <Button disabled={!valid || assign.isPending} icon={<Send size={14} />}
-          onClick={() => assign.mutate({ id: p.id, by: person.email, pricing_type: type, first_actuary: firstPick, reviewer: reviewed ? reviewerPick : null })}>
-          {p.first_actuary ? 'Save assignment' : 'Assign'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!valid || assign.isPending} icon={<Send size={14} />}
+            onClick={() => assign.mutate({ id: p.id, by: person.email, pricing_type: type, first_actuary: firstPick, reviewer: reviewed ? reviewerPick : null },
+              { onSuccess: () => setAdjusting(false) })}>
+            {p.first_actuary ? 'Save assignment' : 'Assign'}
+          </Button>
+          {p.first_actuary && <Button variant="ghost" disabled={assign.isPending} onClick={() => setAdjusting(false)}>Cancel</Button>}
+        </div>
       </div>
     </Card>
   )
@@ -174,7 +197,7 @@ export default function PricingPage() {
     <div className="flex flex-col gap-5">
       <Link to="/deals/pricing" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent"><ArrowLeft size={14} />Pricing</Link>
       <PageHeader
-        title={<>{p.cedent} · {p.programme} · {p.part ?? contractGroups(p.scope).map((g) => `${STRUCTURE_LABEL_SHORT[g.structure]} ${layersLabel(g.layers.map((s) => s.layer))}`).join(' + ')}</>}
+        title={<>{p.cedent} · {p.programme} · {p.part ?? scopeRefs(p.scope).map((c) => contractLabel(c)).join(' + ')}</>}
         subtitle={<>P-{p.number} · {p.scope_label}{extraLines(p) && ` · ${extraLines(p)}`} · UWY {p.underwriting_year} · {p.pricing_type ? PRICING_TYPE_LABEL[p.pricing_type] : `suggested ${p.suggested_type ? PRICING_TYPE_LABEL[p.suggested_type].toLowerCase() : ''}`}
           {p.deal_id && <> · <Link to={`/deals/${p.deal_id}`} className="text-accent hover:underline">deal</Link>{p.deal_status && ` (${STATUS_STYLE[p.deal_status as keyof typeof STATUS_STYLE]?.[1].toLowerCase() ?? p.deal_status})`}</>}</>}
         actions={<span className="flex items-center gap-2">{p.round > 1 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700 ring-1 ring-violet-200">Round {p.round}</span>}<PricingStatusPill pricing={p} /></span>}
@@ -192,11 +215,10 @@ export default function PricingPage() {
             <dl className="grid gap-x-8 md:grid-cols-2">
               <Field label="Cedent">{p.cedent}</Field>
               <Field label="Countries"><Countries codes={p.countries} /></Field>
-              <Field label={contractGroups(p.scope).length > 1 ? `Contracts (${contractGroups(p.scope).length}, bundled)` : 'Contract'}>
-                {p.scope.length ? contractGroups(p.scope).map((g) => {
-                  const lines = [...new Set(g.layers.flatMap((s) => s.lines))]
-                  return <span key={g.structure} className="block">{STRUCTURE_LABEL_SHORT[g.structure]} · {layersLabel(g.layers.map((s) => s.layer))}{lines.length > 1 && ` · ${lines.join(' + ')}`}</span>
-                }) : <>Layer {p.layer} · {STRUCTURE_LABEL_SHORT[p.structure]}</>}
+              <Field label={p.scope.length > 1 ? `Contracts (${p.scope.length}, bundled)` : 'Contract'}>
+                {p.scope.length ? scopeRefs(p.scope).map((c) => (
+                  <span key={c.id} className="block">{contractLabel(c, p.scope.length > 1)} <span className="text-muted">· {c.program}{c.lines.length > 1 && ` · ${c.lines.join(' + ')}`}</span></span>
+                )) : <>Layer {p.layer} · {STRUCTURE_LABEL_SHORT[p.structure]}</>}
               </Field>
               {p.part && <Field label="Part">{p.part} <span className="text-muted">· {p.lines.join(' + ')}</span></Field>}
               <Field label="At our share">Premium EUR {short(p.premium_share_eur)} · limit EUR {short(p.limit_share_eur)}</Field>
@@ -204,7 +226,7 @@ export default function PricingPage() {
               <Field label="Underwriter"><PersonName email={p.underwriter} you={person.email} /></Field>
             </dl>
           </Card>
-          {p.deal_id && <ContractChatCard dealId={p.deal_id} contracts={p.scope} />}
+          {p.deal_id && <ContractChatCard dealId={p.deal_id} contracts={scopeRefs(p.scope)} />}
           <HistoryCard p={p} />
           <Card title="History"><ActivityList activity={p.activity} /></Card>
         </div>

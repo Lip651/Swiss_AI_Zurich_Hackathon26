@@ -17,10 +17,22 @@ def deal(**kw):
     return NS(**(base | kw))
 
 
-def contract(**kw):
-    base = dict(layer=1, structure="xl_per_risk", limit_amount=10e6, premium_amount=1e6, currency="EUR", share_pct=10,
+def layer(**kw):
+    return NS(**(dict(layer=1, limit_amount=10e6, premium_amount=1e6, share_pct=10) | kw))
+
+
+def contract(layers=None, **kw):
+    base = dict(cedent="Alpenland Versicherung", structure="xl_per_risk", currency="EUR", countries=["CH"],
                 unlimited_reinstatements=False, deviations=None)
-    return NS(**(base | kw))
+    return NS(**(base | kw), layers=layers or [layer()])
+
+
+def gated(*contracts, lines=("Motor",), cedents=None, **kw):
+    """Run the gate on a deal with one program (these lines) holding the given contracts."""
+    d = deal(**kw)
+    d.programs = [NS(name="Main", lines=list(lines), contracts=list(contracts) or [contract()])]
+    known = cedents if cedents is not None else {c.cedent: KNOWN for c in d.programs[0].contracts}
+    return gate.evaluate(d, known, RULES, 1)
 
 
 KNOWN = NS(watch_list=False)
@@ -34,47 +46,54 @@ def fired(result):
 
 
 def test_plain_deal_passes_the_gate():
-    result = gate.evaluate(deal(), [contract()], KNOWN, RULES, 1)
+    result = gated()
     assert not result.triage_required and result.hits == [] and result.rule_version == 1
 
 
-def test_size_is_checked_at_our_share_in_eur():
+def test_size_is_checked_per_layer_at_our_share_in_eur():
     # 400m USD limit x 15% x 0.92 = 55.2m EUR > 50m; premium 60m x 15% x 0.92 = 8.3m EUR < 10m.
-    result = gate.evaluate(deal(), [contract(limit_amount=400e6, premium_amount=60e6, currency="USD", share_pct=15)], KNOWN, RULES, 1)
+    result = gated(contract(currency="USD", layers=[layer(), layer(layer=2, limit_amount=400e6, premium_amount=60e6, share_pct=15)]))
     assert fired(result) == {"limit_size"}
-    assert "EUR 55.2m" in result.hits[0].detail and result.hits[0].layer == 1
+    hit = result.hits[0]
+    assert "EUR 55.2m" in hit.detail and hit.layer == 2 and hit.contract == "Alpenland Versicherung · Risk XL"
 
 
 def test_any_contract_makes_the_whole_deal_need_triage():
-    result = gate.evaluate(deal(), [contract(layer=1), contract(layer=2, deviations="Cyber exclusion removed")], KNOWN, RULES, 1)
+    result = gated(contract(), contract(cedent="Lago Assicurazioni", structure="xl_cat", countries=["IT"], deviations="Cyber exclusion removed"))
     assert result.triage_required
-    assert [(h.criterion, h.layer) for h in result.hits] == [("guideline_deviation", 2)]
+    assert [(h.criterion, h.contract, h.layer) for h in result.hits] == [("guideline_deviation", "Lago Assicurazioni · Cat XL", None)]
 
 
 def test_client_and_broker_criteria():
-    assert "new_cedent" in fired(gate.evaluate(deal(), [contract()], None, RULES, 1))
-    assert "watch_list_cedent" in fired(gate.evaluate(deal(), [contract()], NS(watch_list=True), RULES, 1))
-    assert "new_broker" in fired(gate.evaluate(deal(broker="Unknown Brokers"), [contract()], KNOWN, RULES, 1))
-    assert "new_broker" not in fired(gate.evaluate(deal(broker=None), [contract()], KNOWN, RULES, 1))  # direct business
+    assert "new_cedent" in fired(gated(cedents={"Alpenland Versicherung": None}))
+    assert "watch_list_cedent" in fired(gated(cedents={"Alpenland Versicherung": NS(watch_list=True)}))
+    # every cedent of the deal is checked
+    two = gated(contract(), contract(cedent="Newco Re"), cedents={"Alpenland Versicherung": KNOWN, "Newco Re": None})
+    assert [h.detail for h in two.hits] == ["'Newco Re' is not on the cedent list"]
+    assert "new_broker" in fired(gated(broker="Unknown Brokers"))
+    assert "new_broker" not in fired(gated(broker=None))  # direct business
 
 
 def test_line_and_territory_criteria():
-    assert "triage_line" in fired(gate.evaluate(deal(line_of_business="Cyber"), [contract()], KNOWN, RULES, 1))
-    assert "sanctioned_territory" in fired(gate.evaluate(deal(countries=["CH", "RU"]), [contract()], KNOWN, RULES, 1))
-    # Cat-exposed territory only matters for property or cat contracts.
-    assert "cat_territory" not in fired(gate.evaluate(deal(countries=["JP"]), [contract()], KNOWN, RULES, 1))
-    assert "cat_territory" in fired(gate.evaluate(deal(countries=["JP"]), [contract(structure="xl_cat")], KNOWN, RULES, 1))
-    assert "cat_territory" in fired(gate.evaluate(deal(countries=["JP"], line_of_business="Property"), [contract()], KNOWN, RULES, 1))
+    assert "triage_line" in fired(gated(lines=("Property", "Cyber")))  # any line of any program
+    assert "sanctioned_territory" in fired(gated(contract(countries=["CH", "RU"])))
+    # Cat-exposed territory only matters for property or cat contracts, and only for the contract that covers it.
+    assert "cat_territory" not in fired(gated(contract(countries=["JP"])))
+    assert "cat_territory" in fired(gated(contract(countries=["JP"], structure="xl_cat")))
+    assert "cat_territory" in fired(gated(contract(countries=["JP"]), lines=("Property",)))
+    assert "cat_territory" not in fired(gated(contract(structure="xl_cat"), contract(countries=["JP"])))
 
 
 def test_terms_criteria():
-    result = gate.evaluate(deal(multi_year=True, retro=True), [contract(unlimited_reinstatements=True)], KNOWN, RULES, 1)
+    result = gated(contract(unlimited_reinstatements=True), multi_year=True, retro=True)
     assert fired(result) == {"multi_year", "retro", "unlimited_reinstatements"}
 
 
 def test_disabled_criteria_never_fire():
     rules = DealRules.model_validate({"gate": {"disabled": ["new_cedent"]}})
-    assert not gate.evaluate(deal(), [contract()], None, rules, 2).triage_required
+    d = deal()
+    d.programs = [NS(name="Main", lines=["Motor"], contracts=[contract()])]
+    assert not gate.evaluate(d, {"Alpenland Versicherung": None}, rules, 2).triage_required
 
 
 # ---------------------------------------------------------------- priority
@@ -275,8 +294,11 @@ def test_size_country_exposure_and_triage_conditions_send_it_to_the_cuo():
     assert conditions.cuo_required and "Max 10%" in conditions.hits[0].detail
 
 
-def test_exposure_adds_up_live_limits_per_country():
-    assert referral.exposure([priced(countries=["CH", "AT"], limit_share_eur=5e6), priced(limit_share_eur=7e6)]) == {"CH": 12e6, "AT": 5e6}
+def test_exposure_adds_up_live_limits_per_contract_country():
+    def with_contracts(*contracts):
+        return NS(contracts=[NS(countries=c, limit_share_eur=v) for c, v in contracts])
+    deals = [with_contracts((["CH", "AT"], 5e6), (["DE"], 2e6)), with_contracts((["CH"], 7e6))]
+    assert referral.exposure(deals) == {"CH": 12e6, "AT": 5e6, "DE": 2e6}
 
 
 def test_who_decides_the_referral():
@@ -315,24 +337,28 @@ def test_sap_registration_by_assistants_or_the_underwriter_once_answered():
     assert not access.can_register_sap(ASSISTANT, offered(status="signed", sap_registered_at="2026-09-27"))
 
 
-def contract_(layer, cid):
-    return NS(id=cid, layer=layer, structure="xl_cat", lines=[], currency="EUR", limit_amount=10e6, retention_amount=5e6,
-              premium_amount=1e6, commission_pct=None, profit_commission_pct=None, quoted_share=None, fot_share=None,
-              written_share=None, signed_share=None)
+def layer_(n, lid):
+    return NS(id=lid, layer=n, limit_amount=10e6, retention_amount=5e6, premium_amount=1e6, share_pct=10,
+              quoted_share=None, fot_share=None, written_share=None, signed_share=None)
 
 
 def answered(signed):
-    d = NS(number=7, cedent="C", name="P", underwriting_year=2027, inception=None, expiry=None, line_of_business="Property",
-           countries=["CH"], broker=None, underwriter="u", status="written", response_at=None,
-           contracts=[contract_(1, "a"), contract_(2, "b")], activity=[])
+    cat = NS(cedent="C", sap_number="RV-1", structure="xl_cat", currency="EUR", countries=["CH"], commission_pct=None,
+             profit_commission_pct=None, layers=[layer_(1, "a"), layer_(2, "b")])
+    program = NS(name="Property", lines=["Property"], contracts=[cat])
+    d = NS(number=7, cedent="C", name="P", underwriting_year=2027, inception=None, expiry=None, broker=None,
+           underwriter="u", status="written", response_at=None, programs=[program], contracts=[cat], layers=cat.layers, activity=[])
     d.add_activity = lambda *a, **k: None
     offer.response(d, "u", dict(zip(["a", "b"], signed)))
     return d
 
 
 def test_signed_line_or_not_taken_up():
-    assert answered([5, 0]).status == "signed"
+    signed = answered([5, 0])
+    assert signed.status == "signed"
+    assert [(r["sap_number"], r["layer"], r["status"]) for r in offer.sap_rows(signed)] == [("RV-1", 1, "SIGNED"), ("RV-1", 2, "NTU")]
     ntu = answered([0, 0])
     assert ntu.status == "not_taken_up"
     rows = offer.sap_rows(ntu)
     assert [r["layer"] for r in rows] == [1, 2] and {r["status"] for r in rows} == {"NTU"} and rows[0]["signed_share_pct"] == 0
+    assert rows[0]["program"] == "Property" and rows[0]["cedent"] == "C"

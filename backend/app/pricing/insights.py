@@ -89,7 +89,7 @@ def compute(pricings: list[PricingLike], workload: list, now: datetime | None = 
         to_assign=sum(1 for p in open_ if p.status == "to_assign"),
         in_progress=sum(1 for p in open_ if p.status in ("assigned", "in_progress")),
         overdue=sum(1 for p in open_ if p.due_date and p.due_date < today),
-        reviews_waiting=sum(1 for p in open_ if p.first_status in ("handed_over", "done") and p.review_status == "waiting"),
+        in_review=sum(1 for p in open_ if p.review_status == "in_review"),
         completed_12m=len(recent),
         on_time_rate=round(sum(verdicts) / len(verdicts), 3) if verdicts else None,
         on_time=sum(verdicts), late=len(verdicts) - sum(verdicts),

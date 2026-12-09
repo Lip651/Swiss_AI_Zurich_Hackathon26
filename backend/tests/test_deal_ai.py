@@ -1,4 +1,4 @@
-"""Deal AI: renewal matching rules, citation hygiene, the rule-based briefing, guideline parsing."""
+"""Deal AI: renewal matching and past-contract ranking, citation hygiene, the rule-based briefing, guideline parsing."""
 from types import SimpleNamespace as NS
 
 from app.config import settings
@@ -29,10 +29,12 @@ def test_same_cedent_other_programme_is_not_a_renewal():
 
 
 def test_every_embedded_text_is_in_the_unified_wording():
-    deal = NS(number=1, cedent="Lago Assicurazioni", name="Property Catastrophe Excess of Loss", underwriting_year=2027,
-              line_of_business="Property", business_type="treaty", new_business=False, countries=["IT"], broker=None,
-              contracts=[NS(layer=1, structure="surplus", currency="EUR", limit_amount=1e6, retention_amount=0,
-                            premium_amount=1e5, share_pct=10, deviations=None, unlimited_reinstatements=False)],
+    surplus = NS(cedent="Lago Assicurazioni", sap_number=None, structure="surplus", currency="EUR", countries=["IT"],
+                 deviations=None, unlimited_reinstatements=False,
+                 layers=[NS(layer=1, limit_amount=1e6, retention_amount=0, premium_amount=1e5, share_pct=10)])
+    deal = NS(number=1, cedent="Lago Assicurazioni", cedents=["Lago Assicurazioni"], name="Property Catastrophe Excess of Loss",
+              underwriting_year=2027, line_of_business="Property", lines=["Property"], business_type="treaty", new_business=False,
+              countries=["IT"], broker=None, programs=[NS(name="Property", lines=["Property"], contracts=[surplus])],
               premium_share_eur=1e4, limit_share_eur=1e5, gate_result=None, triage_required=None, status="setup",
               cuo_decision=None, decline_reason=None)
     assert knowledge.identity_text(deal) == "Lago Assicurazioni - Property Cat XL"
@@ -53,7 +55,8 @@ def test_citations_the_model_was_not_given_are_removed():
 
 
 def deal(**kw):
-    base = dict(number=7, cedent="Lago Assicurazioni", name="Property Cat XL", underwriting_year=2027, line_of_business="Property",
+    base = dict(number=7, cedent="Lago Assicurazioni", cedents=["Lago Assicurazioni"], name="Property Cat XL", underwriting_year=2027,
+                line_of_business="Property", lines=["Property"], programs=[], contracts=[],
                 countries=["IT"], premium_share_eur=2e6, limit_share_eur=60e6, status="triage_required", cuo_decision=None,
                 gate_result={"hits": [{"label": "Limit at our share above threshold", "detail": "EUR 60.0m", "layer": 2}]})
     return NS(**(base | kw))
@@ -87,3 +90,29 @@ def test_pricing_identity_uses_the_unified_wording():
     p = NS(cedent="Lago Assicurazioni", programme="Property Catastrophe Excess of Loss", layer=2, structure="xl_cat",
            line_of_business="Property", countries=["IT"])
     assert identity_text(p) == "Lago Assicurazioni - Property Cat XL - layer 2 XL cat - Property - Italy"
+
+
+def test_past_contracts_are_ranked_on_what_is_filled_in(monkeypatch):
+    def past(number, name, cedent, structure, countries, lines, year=2026):
+        contract = NS(cedent=cedent, structure=structure, countries=countries, lines=lines)
+        return NS(id=number, number=number, name=name, underwriting_year=year, contracts=[contract])
+    pool = [
+        past(1, "Property Cat XL", "Lago Assicurazioni", "xl_cat", ["IT"], ["Property"]),              # last year's version
+        past(2, "Property Cat XL", "Lago Assicurazioni", "xl_cat", ["IT"], ["Property"], year=2025),  # the year before
+        past(3, "Motor XL", "Lago Assicurazioni", "xl_risk", ["IT"], ["Motor"]),                      # same cedent, other programme
+        past(4, "Property Cat XL", "Alpenland Versicherung", "xl_cat", ["AT"], ["Property"]),         # same programme, other cedent
+        past(5, "Marine QS", "Nordic Marine", "quota_share", ["NO"], ["Marine"]),                     # nothing in common
+    ]
+    monkeypatch.setattr(knowledge, "refresh_embeddings", lambda db: None)
+    monkeypatch.setattr(settings, "azure_openai_embedding_deployment", None)  # no embeddings: words only
+    db = NS(scalars=lambda stmt: NS(all=lambda: pool))
+    admin = NS(role="admin", countries=[])
+    assert knowledge.contract_candidates(db, admin, structure="xl_cat") == []  # nothing to go on yet
+    found = knowledge.contract_candidates(db, admin, name="Property Cat XL", cedent="Lago Assicurazioni S.p.A.", structure="xl_cat",
+                                          countries=["IT"], lines=["Property"])
+    assert [d.number for d, *_ in found] == [1, 2, 4, 3]  # the newest version first; Marine QS isn't offered
+    deal, contract, score, matched, same, sim = found[0]
+    assert score > 0.95 and matched == ["cedent", "structure", "name", "lines", "countries"] and same and sim is None
+    assert not found[2][4] and not found[3][4]  # other cedent / other programme: similar, not the same programme
+    by_cedent = knowledge.contract_candidates(db, admin, cedent="Lago Assicurazioni")
+    assert {d.number for d, *_ in by_cedent} == {1, 2, 3}

@@ -58,9 +58,10 @@ def evaluate(deal: DealLike, exposure_by_country: dict[str, float], rules: DealR
 
 
 def exposure(deals: Iterable) -> dict[str, float]:
-    """Our limit at share per country over the given (live) deals."""
+    """Our limit at share per country over the given (live) deals: each contract counts for its own countries."""
     out: dict[str, float] = {}
     for d in deals:
-        for c in d.countries or []:
-            out[c] = out.get(c, 0.0) + d.limit_share_eur
+        for contract in d.contracts:
+            for code in contract.countries or []:
+                out[code] = out.get(code, 0.0) + contract.limit_share_eur
     return out

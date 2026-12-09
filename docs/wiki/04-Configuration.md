@@ -2,7 +2,7 @@
 
 All settings come from **`.env`** in the repo root (copy `.env.example`). The code is
 `backend/app/config.py`. Empty values fall back to the defaults. Containers read `.env` only when
-they're created, so after a change run `make down` then `make up-local` (or `make up`).
+they're created, so after a change run `make down` then `make up` (or `make up-azure`).
 
 **`.env` holds secrets and is git-ignored. Never put a real value in `.env.example`: the repo is public.**
 
@@ -10,7 +10,11 @@ they're created, so after a change run `make down` then `make up-local` (or `mak
 
 | Variable | Default | Notes |
 |---|---|---|
-| `DATABASE_URL` | local Postgres | Shared Supabase: the **Session pooler** URI. `postgres://` and `postgresql://` are both accepted. `make up-local` overrides it with the local database |
+| `DATABASE_SERVER` | – | Azure SQL server, e.g. `<server>.database.windows.net`. When set, the backend signs in with **Microsoft Entra** (no password) and ignores `DATABASE_URL`. `make up-azure` uses it |
+| `DATABASE_NAME` | – | The Azure SQL database on that server |
+| `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` | – | For `make up-azure`: the shared DEV local-development identity that `DefaultAzureCredential` signs in with inside the container (ask IT; secret). In Azure, `AZURE_CLIENT_ID` selects the Container App's managed identity |
+| `DATABASE_URL` | the local SQL Server container | A SQLAlchemy `mssql+pyodbc://` URL with a SQL login, used when `DATABASE_SERVER` is empty. `docker-compose.yml` sets it to the local container |
+| `DATABASE_CREATE_SCHEMA` | `0` (`1` with `make up`) | Local only: create the database and missing tables on start (`app.scripts.init_db`; never alters an existing table). `make up-azure` sets it to `0`: Azure SQL gets its schema from the SQL database project |
 
 ## AI (Azure OpenAI)
 
@@ -48,13 +52,13 @@ are rule-based; searches match words).
 | `CORS_ORIGINS` | `http://localhost:5173` | Browser origins that may call the API directly (comma-separated). Needed when the frontend is deployed elsewhere, e.g. your Vercel URL |
 | `CORS_ORIGIN_REGEX` | – | A pattern of allowed origins, e.g. `https://.*\.vercel\.app` for every Vercel preview deployment |
 | `DEALS_TIMEZONE` | `Europe/Zurich` | Time zone of the CUO's weekly 1:1s with the underwriters |
-| `PORT` | `8000` | The port the backend listens on. Hosts like Render set it themselves |
+| `PORT` | `8000` | The port the backend listens on. Container platforms usually set it themselves |
 
 ### Frontend (build time)
 
 | Variable | Where | What it does |
 |---|---|---|
-| `VITE_API_URL` | Vercel → Environment Variables (deployed); `frontend/.env.production` for local production builds (git-ignored) | The deployed backend's URL, e.g. `https://triage-copilot-api.onrender.com`. Empty = same origin. Public: it ends up in the JavaScript bundle, so never put a secret in a frontend env file. Local development needs none: Vite proxies `/api` |
+| `VITE_API_URL` | The frontend build's environment (deployed); `frontend/.env.production` for local production builds (git-ignored) | The deployed backend's URL, if it is on another origin. Empty = same origin. Public: it ends up in the JavaScript bundle, so never put a secret in a frontend env file. Local development needs none: Vite proxies `/api` |
 
 ## Files that act as configuration
 
